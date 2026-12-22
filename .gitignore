@@ -1,0 +1,9 @@
+node_modules/
+.local/
+.vesper/
+.env*
+*.pdf
+/private/
+*.log
+.DS_Store
+coverage/
