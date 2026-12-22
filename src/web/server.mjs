@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The local website. It listens on 127.0.0.1 only, serves src/web/public/ and answers the API in api.mjs.
+ * The local website. It listens on 127.0.0.1 only, serves the website and answers the API in api.mjs.
  * Another website must not be able to use it: Host, Origin and a session cookie are checked first.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -14,7 +14,9 @@ const ADDRESS = '127.0.0.1';
 const FIRST_PORT = 4310;
 const PORTS_TO_TRY = 50;
 const JSON_LIMIT = 128 * 1024;
-const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
+const PUBLIC_DIR = fileURLToPath(new URL('../../prototypes/', import.meta.url));
+// Only the shipped site is public. Prototypes and design notes stay private.
+const SITE_FILES = new Set(['index.html', 'index.css', 'index.js', 'tide.js', 'sea.webp', 'bricolage.woff2', 'bricolage.LICENSE.txt']);
 const READS = ['GET', 'HEAD'];
 const BODY_TYPES = { json: 'application/json', pdf: 'application/pdf' };
 
@@ -169,6 +171,7 @@ async function answerApi({ ctx, token }, req, res, address) {
 async function publicFile(publicDir, address) {
   const name = address === '/' ? 'index.html' : decode(address).slice(1);
   if (name.includes('\\') || name.split('/').some((part) => part === '' || part.startsWith('.'))) throw notFound();
+  if (publicDir === PUBLIC_DIR && !SITE_FILES.has(name)) throw notFound();
   const root = await realpath(publicDir);
   const file = await realpath(path.join(root, name));
   if (!file.startsWith(`${root}${path.sep}`)) throw notFound();

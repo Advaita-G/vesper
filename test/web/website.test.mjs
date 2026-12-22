@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
+import { test } from 'node:test';
+import { chromium } from 'playwright';
+import { readResumePdf } from '../../src/profile/resume.mjs';
+import { ANSWERS, RESUME, finalist, saveRun, start, temp, turnedDown } from './helpers.mjs';
+
+test('the shipped site goes from a PDF to a dated decision and back', async t => {
+  const home = temp();
+  const site = await start({ home, publicDir: undefined, readResumePdf });
+  t.after(async () => { await site.close(); rmSync(home, { recursive:true, force:true }); });
+  const browser = await chromium.launch({ headless:true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport:{ width:375, height:812 }, reducedMotion:'reduce' });
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const click = name => page.getByRole('button', { name, exact:true }).click();
+  const screen = name => page.waitForSelector('body[data-screen="' + name + '"] h1');
+  const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setContent('<p>' + RESUME + ' This project tracks the tides over time on the coast of California.</p>');
+  const buffer = await page.pdf();
+  await page.goto(site.url);
+  await page.locator('.start .upload').waitFor();
+  await page.locator('.down').click();
+  await page.waitForFunction(() => window.scrollY > 0);
+  await page.setInputFiles('#resume', { name:'sample.pdf', mimeType:'application/pdf', buffer });
+  await screen('facts');
+  await click('Confirm and continue');
+  await screen('questions');
+  for (let i = 0; i < 7; i++) {
+    assert.doesNotMatch(await page.locator('.preferences').innerText(), /^(false|null|undefined)$/m);
+    const fields = page.locator('.preferences input, .preferences select');
+    const ids = await fields.evaluateAll(nodes => nodes.map(node => node.id));
+    for (const id of ids) {
+      const field = page.locator('#' + id);
+      if (!(await field.evaluate(el => el.required))) continue;
+      const value = String(ANSWERS[id] ?? 'I wrote the simulation.');
+      if (await field.evaluate(el => el.tagName === 'SELECT')) await field.selectOption(value === 'false' ? 'No' : value);
+      else await field.fill(value);
+    }
+    await fits();
+    await page.locator('.preferences button').click();
+    await page.waitForFunction(id => !document.getElementById(id), ids[0]);
+    if (!page.url().endsWith('/questions')) break;
+  }
+  await clickLink('Go to tonight');
+  await click('Do a short practice first');
+  await page.locator('.now').waitFor();
+  const { runs } = (await site.call('GET','/api/runs')).json;
+  assert.equal(runs[0].practice, true);
+  saveRun(home,'older',[finalist('Northwind'),turnedDown('Example')],{ startedAt:'2026-12-19T03:00:00Z', endedAt:'2026-12-19T10:00:00Z' });
+  saveRun(home,runs[0].id,[finalist('Acme')]);
+  await page.locator('.candidate').filter({ hasText:'Acme' }).waitFor();
+  await page.locator('.archive select').selectOption('#/morning/older');
+  await page.locator('.candidate').filter({ hasText:'Northwind' }).click();
+  await page.locator('#f-subject').fill('A tide simulation');
+  await clickLink('← Morning report');
+  await page.locator('.candidate').click();
+  assert.equal(await page.locator('#f-subject').inputValue(),'A tide simulation');
+  await click('Approve');
+  await page.getByRole('button', { name:/^(Undo|Approve anyway)$/ }).waitFor();
+  if (await page.getByRole('button', { name:'Approve anyway' }).count()) await click('Approve anyway');
+  await click('Undo');
+  await click('Not this one');
+  await clickLink('Back to the report');
+  await page.getByText('Declined →').waitFor();
+  assert.ok(page.url().endsWith('/morning/older'));
+  await fits();
+  const question = { id:'q_job_office', text:'Which office?', kind:'choice', options:['London','Remote'], required:true };
+  saveRun(home, 'blocked', [finalist('Vista', { status:'needs_answer', check:{ problems:[], questions:[question] } })]);
+  await page.goto(site.url + '#/morning/blocked');
+  await clickLink('Answer 1 question →');
+  await page.locator('#q_job_office').selectOption('Remote');
+  await click('Back to report');
+  await page.locator('.candidate').click();
+  await click('Check answers');
+  await page.getByRole('button', { name:'Approve', exact:true }).waitFor();
+  const result = (await site.call('GET', '/api/runs/blocked/report')).json;
+  assert.equal(result.finalists[0].status, 'ready');
+  assert.equal(result.finalists[0].approval, null);
+  assert.deepEqual(errors, []);
+  assert.equal((await page.request.get(site.url+'report.workflow.md')).status(),404);
+  async function clickLink(name) { await page.getByRole('link', { name, exact:true }).click(); }
+});
