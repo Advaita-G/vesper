@@ -30,6 +30,7 @@ function lineFor(place) {
   const w = innerWidth;
   const h = innerHeight;
   if (place === 'full') return -0.26;
+  if (place === 'above') return h / w + 0.45;
   if (phone.matches) return (h - 200) / w + 0.17;
   if (place === 'edge') return w / h + 0.07;
   return Math.min(w / h - 0.2, (64 + 620 + 40) / h + 0.27 + answered() * 0.3);
@@ -46,12 +47,14 @@ function moveSea(place, morning) {
 }
 
 /** One saved agent step lights the water, at the height of its own sentence. */
-function lightWater(strength = 1) {
+function lightWater(strength = 1, words = $('h1', main)) {
   const now = performance.now();
   if (sea.sparks[0] && now - sea.sparks[0][2] < 1400) return;
   const wide = innerWidth / innerHeight;
-  const x = phone.matches ? sea.to + 0.12 : sea.to + 0.12 + Math.random() * Math.max(0.1, wide - sea.to - 0.2);
-  sea.sparks = [[x, 0.3 + Math.random() * 0.5, now, strength * 0.6], ...sea.sparks].slice(0, 6);
+  const x = phone.matches ? sea.to + 0.12 : sea.to + 0.12 + Math.random() * Math.min(0.25, Math.max(0.1, wide - sea.to - 0.2));
+  const box = words?.getBoundingClientRect() ?? { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  const y = phone.matches ? (box.left + box.width / 2) / innerWidth : 1 - (box.top + box.height / 2) / innerHeight;
+  sea.sparks = [[x, Math.min(0.95, Math.max(0.05, y)), now, strength * 0.6], ...sea.sparks].slice(0, 6);
 }
 
 function startSea() {
@@ -86,10 +89,10 @@ function startSea() {
 
 // ---------- Talking to Vesper ----------
 
-async function api(method, address, body) {
+async function api(method, address, body, options = {}) {
   const isFile = body instanceof Blob;
   const headers = body ? { 'content-type': isFile ? 'application/pdf' : 'application/json' } : {};
-  const reply = await fetch(address, { method, headers, body: isFile ? body : body && JSON.stringify(body) });
+  const reply = await fetch(address, { ...options, method, headers, body: isFile ? body : body && JSON.stringify(body) });
   const data = await reply.json().catch(() => ({}));
   if (!reply.ok) throw Object.assign(new Error(data.error?.message ?? 'Vesper did not answer. Try again.'), { code: data.error?.code });
   return data;
@@ -117,6 +120,7 @@ const go = (address) => { if (location.hash === address) route(); else location.
 
 function show(screen, { sea: place, morning = false }, ...children) {
   document.body.dataset.screen = screen;
+  document.body.classList.remove('sea-stays');
   moveSea(place, morning);
   main.replaceChildren(...children);
   scrollTo(0, 0);
@@ -149,7 +153,7 @@ async function startScreen() {
   const next = { questions: ['#/questions', 'Keep answering'], facts: ['#/facts', 'Check your facts'], ready: ['#/tonight', 'Start tonight'], running: ['#/tonight', 'Watch the night'], report: ['#/morning', "Read this morning's report"] }[state.next];
   const page = el('div', { className: 'start enter' },
     el('h1', {}, 'Apply in', el('br'), 'your sleep.'),
-    el('p', { className: 'lead' }, 'Give Vesper your resume tonight. Wake up to internship applications that only need your yes.'),
+    el('p', { className: 'lead' }, 'Give Vesper your resume tonight. Wake up to internship applications that are ready for you to read.'),
     el('div', { className: 'actions' },
       el('button', { className: 'main-action', type: 'button', onclick: () => $('#resume').click() }, 'Upload resume'),
       next && el('a', { className: 'quiet', href: next[0], style: 'display:inline-flex;align-items:center' }, next[1])));
@@ -192,11 +196,10 @@ function factRow(fact) {
     el('p', {}, fact.text),
     fact.source?.type === 'resume' && !fact.text.includes(fact.source.quote) && el('p', { className: 'source' }, `From your resume: “${fact.source.quote}”`),
     el('div', { className: 'actions' },
-      el('button', { className: 'quiet', type: 'button', onclick: edit }, 'Change'),
-      el('button', { className: 'quiet', type: 'button', onclick: change({ action: 'reject' }) }, 'Never use'))].filter(Boolean));
+      el('button', { className: 'quiet', type: 'button', onclick: edit, 'aria-label': `Change: ${fact.text}` }, 'Change'))].filter(Boolean));
   function edit() {
     const input = el('textarea', { className: 'letter-field', rows: 2, value: fact.text, 'aria-label': 'Change this fact' });
-    row.replaceChildren(input, el('div', { className: 'actions' }, el('button', { className: 'quiet', type: 'button', onclick: (event) => change({ action: 'edit', text: input.value })(event) }, 'Save'), el('button', { className: 'quiet', type: 'button', onclick: read }, 'Cancel')));
+    row.replaceChildren(input, el('div', { className: 'actions' }, el('button', { className: 'quiet', type: 'button', onclick: (event) => change({ action: 'edit', text: input.value })(event) }, 'Save'), el('button', { className: 'quiet', type: 'button', onclick: change({ action: 'reject' }) }, 'Never use this'), el('button', { className: 'quiet', type: 'button', onclick: () => { read(); $('button', row).focus(); } }, 'Cancel')));
     input.focus();
   }
   read();
@@ -342,7 +345,17 @@ async function morningScreen() {
       trouble.length > 0 && el('section', { className: 'section' }, el('h2', {}, 'What Vesper got wrong'), el('ul', { className: 'trouble' }, trouble.map((item) => el('li', {}, el('b', {}, `${item.company}. `), item.reason))))),
     again);
   // The tide comes back in when the reader reaches the end of the morning.
-  if (!phone.matches) new IntersectionObserver(([entry]) => { if (document.body.dataset.screen === 'morning' && again.isConnected) moveSea(entry.isIntersecting ? 'full' : 'column', !entry.isIntersecting); }, { threshold: 0.45 }).observe(again);
+  let isIn = false;
+  new IntersectionObserver(([entry]) => {
+    if (!again.isConnected || entry.isIntersecting === isIn) return;
+    isIn = entry.isIntersecting;
+    if (phone.matches) {
+      // On a phone the sea scrolled away with the top of the page. It comes back from above.
+      document.body.classList.toggle('sea-stays', isIn);
+      sea.line = lineFor(isIn ? 'above' : 'column');
+    }
+    moveSea(isIn ? 'full' : 'column', !isIn);
+  }, { threshold: 0.45 }).observe(again);
 }
 
 // ---------- One application ----------
@@ -377,7 +390,24 @@ async function applicationScreen(runId, id) {
   const form = el('form', { onsubmit: (event) => event.preventDefault() });
   const values = () => { const data = new FormData(form); return { email: { to: data.get('to').trim() || null, subject: data.get('subject'), body: data.get('body').replace(/\r\n/g, '\n') }, answers: item.answers.map(({ field }) => ({ field, value: data.get(`a-${field}`) })) }; };
   const isEdited = () => { const now = values(); return (now.email.to ?? '') !== (item.email.to ?? '') || now.email.subject !== item.email.subject || now.email.body !== item.email.body || now.answers.some(({ value }, i) => value !== item.answers[i].value); };
-  const save = async () => { if (isEdited()) ({ case: item } = await api('PATCH', `/api/cases/${encodeURIComponent(id)}/draft`, { runId, version: item.version, ...values() })); };
+  let saving = Promise.resolve();
+  /** Saves run one after another, because each one needs the version the last one made. */
+  const save = ({ isTyping = false } = {}) => {
+    const work = async () => {
+      if (isDecided() || !isEdited()) return;
+      const next = values();
+      if (isTyping && !$('#f-to', form).checkValidity()) next.email.to = item.email.to; // half an address is not a mistake yet
+      ({ case: item } = await api('PATCH', `/api/cases/${encodeURIComponent(id)}/draft`, { runId, version: item.version, ...next }, { keepalive: true }));
+      if (isTyping && !isEdited() && page.isConnected) { drawBar(); $('p', bar).textContent = 'Your changes are saved.'; }
+    };
+    saving = saving.catch(() => {}).then(work);
+    return saving;
+  };
+  let typing;
+  form.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => save({ isTyping: true }).catch((error) => say(error.message)), 600); });
+  leaving = () => { clearTimeout(typing); return save({ isTyping: true }); };
+  /** The pressed button is replaced, so the keyboard moves to the next useful one. */
+  const decide = async (work) => { await work(); drawBar(); $('button:last-of-type', bar).focus({ preventScroll: true }); };
   /** Problems name single words and whole sentences. A person needs each sentence once. */
   const linesToCheck = () => {
     const texts = [...new Set(item.problems.map(({ text, why }) => text || why))];
@@ -390,20 +420,24 @@ async function applicationScreen(runId, id) {
   function drawBar() {
     for (const field of form.elements) field.readOnly = isDecided();
     if (isDecided()) {
-      bar.replaceChildren(el('p', {}, item.status === 'approved' ? 'Approved. It has not been sent yet.' : `You said no to ${item.job.company}.`),
-        el('button', { className: 'quiet', type: 'button', onclick: doing(async () => { ({ case: item } = await send('undo')); drawBar(); }) }, 'Undo'),
+      bar.replaceChildren(el('p', { role: 'status' }, item.status === 'approved' ? 'Approved. It has not been sent yet.' : `You said no to ${item.job.company}.`),
+        el('button', { className: 'quiet', type: 'button', onclick: doing(() => decide(async () => { ({ case: item } = await send('undo')); })) }, 'Undo'),
         el('a', { className: 'main-action', href: '#/morning' }, 'Back to the report'));
       return;
     }
     drawProblems();
-    bar.replaceChildren(el('p', {}, item.problems.length ? `${plural(linesToCheck().length, 'line')} to check first.` : 'Read it first. You can change any word.'),
-      el('button', { className: 'quiet', type: 'button', onclick: doing(async () => { ({ case: item } = await send('reject')); drawBar(); }) }, 'Not this one'),
-      el('button', { className: 'main-action', type: 'button', onclick: doing(async () => { await save(); if (item.problems.length && !bar.dataset.warned) { bar.dataset.warned = '1'; drawBar(); warning.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); return; } ({ case: item } = await send('approve', { version: item.version, acceptProblems: item.problems.length > 0 })); lightWater(1.4); drawBar(); }) }, bar.dataset.warned ? 'Approve anyway' : 'Approve'));
+    bar.replaceChildren(el('p', { className: item.problems.length ? '' : 'hint' }, item.problems.length ? `${plural(linesToCheck().length, 'line')} to check first.` : 'Read it first. You can change any word.'),
+      el('button', { className: 'quiet', type: 'button', onclick: doing(() => decide(async () => { await save({ isTyping: true }); ({ case: item } = await send('reject')); })) }, 'Not this one'),
+      el('button', { className: 'main-action', type: 'button', onclick: doing(async () => { await save(); if (item.problems.length && !bar.dataset.warned) { bar.dataset.warned = '1'; await decide(async () => {}); warning.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); return; } ({ case: item } = await send('approve', { version: item.version, acceptProblems: item.problems.length > 0 })); lightWater(1.4, bar); await decide(async () => {}); }) }, bar.dataset.warned ? 'Approve anyway' : 'Approve'));
   }
   if (item.email) form.append(
     ...writing({ label: 'To', value: item.email.to, name: 'to' }), ...writing({ label: 'Subject', value: item.email.subject, name: 'subject' }), ...writing({ label: 'Email', value: item.email.body, name: 'body', long: true }),
     el('h2', { style: 'margin-top:56px' }, 'Answers for their form'), ...item.answers.flatMap(({ field, label, value }) => writing({ label, value, name: `a-${field}`, long: true })));
-  $('#f-to', form)?.setAttribute('placeholder', 'No address found yet');
+  const to = $('#f-to', form);
+  if (to) {
+    to.type = 'email';
+    if (!item.email.to) to.after(el('p', { className: 'under' }, 'They do not publish an email address, so this one goes through their form. ', item.job.applyUrl && el('a', { href: item.job.applyUrl, target: '_blank', rel: 'noreferrer' }, 'Open their form')));
+  }
   page.append(el('h1', {}, item.job.company), el('p', { className: 'lead' }, `${item.job.title}, ${item.job.location}. `, item.job.url && el('a', { href: item.job.url, target: '_blank', rel: 'noreferrer' }, 'See the post')),
     el('div', { className: 'halves' }, el('div', {}, warning, el('h2', {}, 'The email'), form),
       el('aside', {}, proofView(item.proof), el('section', { className: 'why' }, el('h2', {}, 'Why it fits'), el('ul', {}, (item.decision?.reasons ?? []).map((reason) => el('li', {}, reason.text, reason.quote && el('q', {}, reason.quote))))))), bar);
@@ -415,8 +449,14 @@ async function applicationScreen(runId, id) {
 
 const SCREENS = { '': startScreen, questions: questionScreen, facts: factScreen, tonight: tonightScreen, morning: morningScreen, application: applicationScreen };
 
+/** Work the open screen must finish before it closes, such as saving a letter. */
+let leaving = null;
+
 async function route() {
   stopLive();
+  const finish = leaving;
+  leaving = null;
+  try { await finish?.(); } catch (error) { say(`Your last change was not saved. ${error.message}`); }
   const [name = '', ...rest] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   for (const link of document.querySelectorAll('nav a')) { if (link.hash === `#/${name === 'application' ? 'morning' : name}`) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); }
   try {
@@ -427,6 +467,7 @@ async function route() {
 }
 
 $('#resume').addEventListener('change', (event) => readResume(event.target.files[0]));
+addEventListener('pagehide', () => { leaving?.(); });
 addEventListener('hashchange', () => { route().then(() => main.focus({ preventScroll: true })); });
 startSea();
 route();
