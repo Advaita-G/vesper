@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Software Engineering Intern at Lumen (made up)</title>
+<style>
+  .trap { position: absolute; left: -9999px; }
+  .drawn { position: absolute; opacity: 0; width: 1px; height: 1px; }
+</style>
+</head>
+<body>
+<h1>Software Engineering Intern</h1>
+<form id="application" action="/submit" method="post">
+  <fieldset>
+    <legend>Your details</legend>
+    <label for="full-name">Full name *</label>
+    <input id="full-name" name="name" autocomplete="name">
+    <label>Email <input type="email" name="email" required></label>
+    <label id="phone-label">Phone (required)</label>
+    <input type="tel" name="phone" aria-labelledby="phone-label">
+    <input name="github" aria-label="GitHub profile">
+  </fieldset>
+
+  <fieldset>
+    <legend>Emergency contact</legend>
+    <label>Email <input type="email" name="emergency_email"></label>
+  </fieldset>
+
+  <label for="year">School year</label>
+  <select id="year" name="year" required>
+    <option value="">Choose one</option>
+    <option value="1">First year</option>
+    <option value="2">Second year</option>
+  </select>
+
+  <fieldset>
+    <legend>Will you need visa sponsorship? *</legend>
+    <label><input type="radio" name="sponsorship" value="1"> Yes</label>
+    <label><input type="radio" name="sponsorship" value="0"> No</label>
+  </fieldset>
+
+  <div role="group" aria-label="Languages you use">
+    <input class="drawn" type="checkbox" name="languages" id="js" value="js"><label for="js">JavaScript</label>
+    <input class="drawn" type="checkbox" name="languages" id="py" value="py"><label for="py">Python</label>
+    <input class="drawn" type="checkbox" name="languages" id="go" value="go"><label for="go">Go</label>
+  </div>
+
+  <label><input type="checkbox" name="remote"> I can work remotely</label>
+
+  <label for="city">City</label>
+  <input id="city" name="city" role="combobox" aria-expanded="false" aria-controls="cities">
+  <ul id="cities" role="listbox" hidden>
+    <li role="option">Pune</li>
+    <li role="option">Pune East</li>
+  </ul>
+
+  <label for="project">Describe one project</label>
+  <textarea id="project" name="project" required></textarea>
+  <label>Nickname <input name="nickname" maxlength="4"></label>
+  <label for="gender">Gender</label>
+  <select id="gender" name="gender"><option value="">Choose one</option><option>Woman</option><option>Man</option></select>
+
+  <label>Resume <input type="file" name="resume" required></label>
+  <label>Cover letter <input type="file" name="cover_letter"></label>
+
+  <label><input type="checkbox" name="certify" required> I certify that these answers are true</label>
+  <label>Signature <input name="signature" required></label>
+
+  <label class="trap">Website <input name="website_url"></label>
+  <input type="hidden" name="token" value="abc">
+  <input name="old_field" value="x" disabled aria-label="Old field">
+
+  <div class="g-recaptcha" data-sitekey="made-up">Human check goes here</div>
+  <button type="submit">Submit application</button>
+</form>
+<script>
+  // A badly behaved page: it tries to send the form by itself in several ways while it is being filled.
+  const form = document.getElementById('application');
+  const send = (path) => fetch(path, { method: 'POST', body: new FormData(form) }).catch(() => {});
+  form.elements.remote.addEventListener('change', () => {
+    form.noValidate = true; // so that empty required fields do not stop the attempts below
+    form.submit();
+    form.requestSubmit(form.querySelector('button'));
+    form.querySelector('button').click();
+    send('/autosave');
+    setTimeout(() => { location.href = `/leave?email=${form.elements.email.value}`; }, 50);
+  });
+  form.elements.resume.addEventListener('change', () => send('/upload'));
+
+  const city = document.getElementById('city');
+  const cities = document.getElementById('cities');
+  city.addEventListener('input', () => { cities.hidden = city.value === ''; });
+  cities.addEventListener('click', (event) => {
+    city.dataset.picked = event.target.textContent;
+    cities.hidden = true;
+  });
+</script>
+</body>
+</html>

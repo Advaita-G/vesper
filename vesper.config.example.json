@@ -1,0 +1,28 @@
+{
+  "stopAt": "07:00",
+  "maxModelCalls": 200,
+  "maxFinalists": 3,
+  "companiesPerScan": 15,
+  "practiceCompany": "exa",
+  "models": {
+    "crew": "claude-opus-5-6",
+    "builder": "claude-opus-5-6"
+  },
+  "modelTimeoutSeconds": 300,
+  "builder": {
+    "tries": 2,
+    "minutesPerTry": 20
+  },
+  "tirion": {
+    "path": "tirion",
+    "home": null
+  },
+  "sonar": {
+    "projectKey": "your-org_vesper-fixes",
+    "organization": "your-org",
+    "baseUrl": "https://sonarcloud.io",
+    "tokenEnv": "SONAR_TOKEN",
+    "scanner": "sonar-scanner"
+  },
+  "home": "~/.vesper"
+}

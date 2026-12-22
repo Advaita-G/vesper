@@ -2,8 +2,8 @@ import { mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { readJson, writeJsonAtomic } from './journal.mjs';
 
-// "~" marks a further clip of a recording ("a~2"). Recording ids cannot contain it, so names never collide.
-const safe = (name) => name.replace(/[^A-Za-z0-9._~-]/g, '_');
+/** A name that is safe as a file name. */
+export const safe = (name) => name.replace(/[^A-Za-z0-9._~-]/g, '_');
 
 /**
  * Durable state of one run directory. Every write is atomic, so a SIGKILL
@@ -78,5 +78,35 @@ export class RunStore {
 
   saveUnit(name, data) {
     writeJsonAtomic(this.path('units', `${safe(name)}.json`), data);
+  }
+
+  // Groups of companies, in the order they were scanned: { n, companies, stage, jobs, open, slots }.
+  groupFile(n) {
+    return this.path('queue', `group-${n}.json`);
+  }
+
+  group(n) {
+    return readJson(this.groupFile(n));
+  }
+
+  saveGroup(n, patch) {
+    const next = { ...this.group(n), ...patch, n };
+    writeJsonAtomic(this.groupFile(n), next);
+    return next;
+  }
+
+  groups() {
+    const list = [];
+    for (let group = this.group(1); group; group = this.group(list.length + 1)) list.push(group);
+    return list;
+  }
+
+  // The Builder's own steps for one repo, so a restart goes on in the middle of a fix.
+  progress(name) {
+    return readJson(this.path('work', `${safe(name)}.json`));
+  }
+
+  saveProgress(name, state) {
+    writeJsonAtomic(this.path('work', `${safe(name)}.json`), state);
   }
 }

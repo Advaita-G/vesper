@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vesper</title>
+<meta name="description" content="Vesper finds internships, prepares each application overnight and waits for your yes.">
+<link rel="preload" href="bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="index.css">
+<script type="module" src="index.js"></script>
+</head>
+<body data-screen="start">
+<canvas id="tide" aria-hidden="true"></canvas>
+<header>
+  <a class="name" href="#/">Vesper</a>
+  <nav aria-label="Main">
+    <a href="#/tonight">Tonight</a>
+    <a href="#/morning">Report</a>
+    <a href="#/facts">Facts</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1"></main>
+<p id="notice" role="status" aria-live="polite"></p>
+<input id="resume" type="file" accept="application/pdf,.pdf" hidden>
+</body>
+</html>

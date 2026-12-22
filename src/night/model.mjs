@@ -7,18 +7,73 @@ import { digest, readJson, writeJsonAtomic } from './journal.mjs';
 export const MODEL_ID = 'claude-cli';
 
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'];
-const PLAN_LIMIT = /usage limit|rate limit|limit reached|out of (?:extra )?usage|quota|credit balance|plan limit|overage/i;
+const PLAN_LIMIT = /usage limit|rate limit|limit reached|hit your (?:[\w-]+ )?limit|out of (?:extra )?usage|quota|credit balance|plan limit|overage/i;
 const TRANSIENT = /overloaded|temporar|timed? ?out|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|network|\b5\d\d\b/i;
 const MAX_OUTPUT_BYTES = 2_000_000;
 const ATTEMPTS = 2; // the first try plus one retry for a transient failure
 
 export class ModelCallError extends Error {
   /** kind: transient | plan_limit | invalid_output | failed */
-  constructor(kind, message) {
+  constructor(kind, message, { resetAt = null } = {}) {
     super(message);
     this.name = 'ModelCallError';
     this.kind = kind;
+    this.resetAt = resetAt; // ISO time when a plan limit ends, if the reply said so
   }
+}
+
+// ---------- The plan limit ----------
+
+const MINUTE_MS = 60_000;
+const DAY_MINUTES = 1_440;
+const RESET_EPOCH = /\|(\d{10})\b/;
+const RESET_TIME = /\bresets?\b[^()\n]{0,30}?\b(\d{1,2})(?::(\d{2}))? ?(am|pm)\b/i;
+const RESET_DAY = /\bresets?\b[^()\n\d]{0,20}?\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6} (\d{1,2})\b/i;
+const ZONE = /\(([A-Za-z_]{2,30}(?:\/[A-Za-z_+-]{1,30}){0,2})\)/;
+
+function clockIn(timeZone) {
+  const options = { month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' };
+  try {
+    return new Intl.DateTimeFormat('en-US', { ...options, timeZone });
+  } catch {
+    return new Intl.DateTimeFormat('en-US', options); // an unknown zone: read the time as local
+  }
+}
+
+function wantedTime(text) {
+  const time = RESET_TIME.exec(text);
+  if (!time) return null;
+  const day = RESET_DAY.exec(text);
+  const hour = (Number(time[1]) % 12) + (time[3].toLowerCase() === 'pm' ? 12 : 0);
+  return { hour, minute: Number(time[2] ?? 0), month: day?.[1].toLowerCase() ?? null, day: day ? Number(day[2]) : null };
+}
+
+/** The next minute at which a clock in this zone shows the wanted time. This also holds when clocks change. */
+function nextMoment(wanted, clock, now) {
+  const start = Math.floor(now / MINUTE_MS) * MINUTE_MS;
+  const minutes = wanted.day === null ? DAY_MINUTES + 60 : 9 * DAY_MINUTES;
+  for (let i = 0; i <= minutes; i += 1) {
+    const at = start + i * MINUTE_MS;
+    const parts = Object.fromEntries(clock.formatToParts(at).map(({ type, value }) => [type, value]));
+    const isTime = Number(parts.hour) === wanted.hour && Number(parts.minute) === wanted.minute;
+    const isDay = wanted.day === null || (Number(parts.day) === wanted.day && parts.month.toLowerCase() === wanted.month);
+    if (isTime && isDay) return at;
+  }
+  return null;
+}
+
+function resetTime(text, now) {
+  const epoch = RESET_EPOCH.exec(text);
+  if (epoch) return Number(epoch[1]) * 1000;
+  const wanted = wantedTime(text);
+  return wanted ? nextMoment(wanted, clockIn(ZONE.exec(text)?.[1]), now) : null;
+}
+
+/** Null when a text says nothing about a plan limit, else { resetAt }: an ISO time one minute after the reset, or null. */
+export function planLimit(text, now = Date.now()) {
+  if (!PLAN_LIMIT.test(text)) return null;
+  const at = resetTime(text, now);
+  return { resetAt: at === null ? null : new Date(at + MINUTE_MS).toISOString() };
 }
 
 /** The environment the claude process gets: no API credentials, so it can only use the signed-in plan. */
@@ -61,8 +116,13 @@ export class ModelBudget {
   }
 
   /** Stop all further calls, for example after the plan limit. */
-  setHold(reason) {
-    writeJsonAtomic(this.file, { ...this.#read(), hold: { reason, at: new Date().toISOString() } });
+  setHold(reason, { resetAt = null, now = Date.now() } = {}) {
+    writeJsonAtomic(this.file, { ...this.#read(), hold: { reason, at: new Date(now).toISOString(), resetAt } });
+  }
+
+  /** Allow calls again. The count stays. */
+  clearHold() {
+    writeJsonAtomic(this.file, { ...this.#read(), hold: null });
   }
 }
 
@@ -163,8 +223,15 @@ function parseJson(text) {
   return value;
 }
 
+function exitError(code, detail, now) {
+  const message = `claude exited with ${code}: ${detail.slice(0, 300) || 'no output'}`;
+  const limit = planLimit(detail, now);
+  if (limit) return new ModelCallError('plan_limit', message, limit);
+  return new ModelCallError(TRANSIENT.test(detail) ? 'transient' : 'failed', message);
+}
+
 /** Turn the CLI result into the model's text, or throw a classified error. */
-function readReply({ code, stdout, stderr, timedOut }, timeoutMs) {
+function readReply({ code, stdout, stderr, timedOut }, timeoutMs, now) {
   if (timedOut) throw new ModelCallError('transient', `claude timed out after ${timeoutMs} ms`);
   let envelope = null;
   try {
@@ -174,10 +241,7 @@ function readReply({ code, stdout, stderr, timedOut }, timeoutMs) {
     envelope = null;
   }
   const detail = `${typeof envelope?.result === 'string' ? envelope.result : ''} ${stderr}`.trim();
-  if (code !== 0 || envelope?.is_error) {
-    const kind = PLAN_LIMIT.test(detail) ? 'plan_limit' : TRANSIENT.test(detail) ? 'transient' : 'failed';
-    throw new ModelCallError(kind, `claude exited with ${code}: ${detail.slice(0, 300) || 'no output'}`);
-  }
+  if (code !== 0 || envelope?.is_error) throw exitError(code, detail, now);
   if (typeof envelope?.result !== 'string') throw new ModelCallError('failed', 'claude returned no result text');
   return envelope.result;
 }
@@ -189,7 +253,7 @@ function readReply({ code, stdout, stderr, timedOut }, timeoutMs) {
  * {"hold": reason} instead of calling the model.
  */
 export function createClaudeCliProvider({
-  budget, validators, execute = runClaude, timeoutMs = 180_000, model = null, cacheDir = null, onCall = () => {},
+  budget, validators, execute = runClaude, timeoutMs = 180_000, model = null, cacheDir = null, onCall = () => {}, now = Date.now,
 }) {
   const respond = (content) => ({ content });
   const holdReply = (reason) => respond(JSON.stringify({ hold: reason }));
@@ -234,7 +298,7 @@ export function createClaudeCliProvider({
         const started = Date.now();
         try {
           const reply = await execute({ prompt, images, timeoutMs, model, signal: request.signal });
-          const value = parseJson(readReply(reply, timeoutMs));
+          const value = parseJson(readReply(reply, timeoutMs, now()));
           const problems = validate(value, briefValue);
           if (problems.length > 0) throw new ModelCallError('invalid_output', problems.join('; '));
           const content = JSON.stringify(value);
@@ -245,7 +309,7 @@ export function createClaudeCliProvider({
           const kind = error.kind ?? 'failed';
           onCall({ ...base, outcome: kind, reason: error.message, attempt, elapsedMs: Date.now() - started, callsUsed: slot.used });
           if (kind === 'plan_limit') {
-            budget.setHold('plan_limit');
+            budget.setHold('plan_limit', { resetAt: error.resetAt, now: now() });
             return holdReply('plan_limit');
           }
           if (kind !== 'transient' || attempt === ATTEMPTS) throw error;
