@@ -1,0 +1,22 @@
+{
+  "name": "vesper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/web/server.mjs",
+    "doctor": "node src/doctor.mjs",
+    "night": "node src/night/shift.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
+    "nodemailer": "11.1.0",
+    "playwright": "1.66.1",
+    "unpdf": "3.1.0"
+  }
+}
