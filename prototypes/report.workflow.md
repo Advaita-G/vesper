@@ -81,3 +81,13 @@ UX check: the first action is to read the finalists; every letter is a button wi
 
 ## Rough check
 Screen: prototypes/report.html
+
+## Blind pick
+Grid of three versions, the live portfolio (captured 2026-12-22) and Opal. Reviewers saw only the grid.
+Claude: E (one lit letter), C (Opal), D (version b), B (version a), A (portfolio). D has the same strong idea and readable letters, but the right edge crops Modal.
+Codex: C (Opal), D (version b), B (version a), A (portfolio), E (one lit letter). D is the strongest Vesper design, with convincing depth.
+Choice: version b, the only one near the top for both. Fixed after the test: Modal moved in from the edge.
+design-lint: PASS at 1322 and 375 on 2026-12-22 (after the letters in the pile stopped being buttons)
+
+## Not checked yet
+Full direction review, opening, after and context captures, and the owner's reaction. Only the first screen exists.

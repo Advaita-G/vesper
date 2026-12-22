@@ -12,7 +12,7 @@ const R = [
 ];
 const hero = document.getElementById('hero');
 const pile = document.getElementById('pile');
-const variant = new URLSearchParams(location.search).get('v') || 'a';
+const variant = new URLSearchParams(location.search).get('v') || 'b';
 let seed = 11;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -26,7 +26,7 @@ function grain() {
 
 const spots = {
   a: (W) => ({ w: Math.max(190, W * 0.185), cx: 0.74, cy: 0.36, sx: 0.36, sy: 0.52, lit: [[0.46, 0.06, -7], [0.635, 0.2, 4], [0.81, 0.05, -3]] }),
-  b: (W) => ({ w: Math.max(200, W * 0.2), cx: 0.84, cy: 0.5, sx: 0.24, sy: 0.62, lit: [[0.53, 0.13, -9], [0.68, 0.38, 5], [0.795, 0.08, -2]] }),
+  b: (W) => ({ w: Math.max(200, W * 0.2), cx: 0.84, cy: 0.5, sx: 0.24, sy: 0.62, lit: [[0.515, 0.13, -9], [0.655, 0.38, 5], [0.765, 0.07, -2]] }),
   c: (W) => ({ w: Math.max(210, W * 0.235), cx: 0.72, cy: 0.52, sx: 0.42, sy: 0.7, lit: [[0.6, 0.2, 3]] }),
 };
 const FINAL = [
@@ -36,7 +36,7 @@ const FINAL = [
 ];
 
 function make(lines, s, x, y, r, final) {
-  const b = document.createElement('button'), sheet = document.createElement('span');
+  const b = document.createElement(final ? 'button' : 'div'), sheet = document.createElement('span');
   b.className = final ? 'letter final' : 'letter'; sheet.className = 'sheet'; b.append(sheet);
   b.style.cssText = `--w:${s.w}px;--x:${x}px;--y:${y}px;--r:${r}deg`;
   lines.forEach((t, i) => { const e = document.createElement(i ? 'span' : 'b'); e.textContent = t; sheet.append(e); });
