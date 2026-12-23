@@ -499,7 +499,14 @@ async function tonightScreen(_a, _b, isMine) {
 }
 
 const STAYS = 'It fits you. Getting it ready.';
+/** The address of a run. Only a real run id gets one: the same rule as RUN_ID in src/web/api.mjs. */
+function addressOf(runId) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(runId)) throw new Error('This night has a name Vesper does not know.');
+  return `/api/runs/${encodeURIComponent(runId)}`;
+}
+
 function nightScreen(run) {
+  const address = addressOf(run.id);
   const clock = el('time', { className: 'clock' });
   const until = run.practice ? 'Practice night' : run.stopAt ? `Until ${timeOf(run.stopAt)}` : '';
   const count = el('p', { className: 'night-count' }, until);
@@ -522,11 +529,11 @@ function nightScreen(run) {
   show('night', el('header', { className: 'night-top' }, el('div', {}, clock, count), now), water,
     el('footer', { className: 'night-foot' }, el('div', {}, keptTitle, kept),
       el('div', { className: 'night-stop' }, el('span', { className: 'hint' }, 'You can close this page. Keep the computer awake.'),
-        button('Stop for tonight', doing(async () => { await api('POST', `/api/runs/${run.id}/stop`, {}); say('Stopping. Finished work is kept.'); }), 'quiet'))));
+        button('Stop for tonight', doing(async () => { await api('POST', `${address}/stop`, {}); say('Stopping. Finished work is kept.'); }), 'quiet'))));
 
   const isDecided = (item) => !['found', 'new'].includes(item.status);
   const isNo = (item) => item.status === 'turned_down';
-  const load = () => (isLoading ??= api('GET', `/api/runs/${encodeURIComponent(run.id)}/cases`).then((reply) => { cases = reply.cases; }).finally(() => { isLoading = null; }));
+  const load = () => (isLoading ??= api('GET', `${address}/cases`).then((reply) => { cases = reply.cases; }).finally(() => { isLoading = null; }));
   const tell = () => {
     const done = cases.filter(isDecided).length;
     count.textContent = [until, done && `${plural(done, 'job')} read`].filter(Boolean).join(', ');
@@ -576,7 +583,7 @@ function nightScreen(run) {
   pump = setInterval(() => { if (water.isConnected) next(); else clearInterval(pump); }, 320);
   // Jobs from before this page was open are not played again. The good ones are already there.
   const first = load().then(() => { for (const item of cases.filter(isDecided)) { seen.add(item.id); if (!isNo(item)) keep(item); } tell(); }).catch(() => {});
-  live = new EventSource(`/api/runs/${run.id}/live`);
+  live = new EventSource(`${address}/live`);
   const decided = async (caseId) => {
     await first;
     if (seen.has(caseId)) return;
