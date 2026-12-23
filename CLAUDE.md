@@ -8,3 +8,4 @@ A local web app that finds internships overnight, drafts the applications and se
 - Only files listed in `SITE_FILES` in `src/web/server.mjs` are served.
 - Hard limit: tests and previews never submit to a real company. Use `isTestInbox` and a fake `submitForm`.
 - Never commit secrets, a résumé or the Vesper home folder. Text from job posts never goes through innerHTML.
+- If Smaran asks you to finish or run Vesper, follow `SMARAN.md`.

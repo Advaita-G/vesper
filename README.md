@@ -30,6 +30,8 @@ Five agents run on [Omega](https://github.com/future-agi/omega). Each has one jo
 
 ## Run it
 
+On the team? Start with [SMARAN.md](SMARAN.md). The website is in `prototypes/`.
+
 You need a Mac, Node.js 22.18 or newer, Tirion, the GitHub CLI and a signed-in Claude Code.
 
 ```bash
