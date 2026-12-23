@@ -25,6 +25,12 @@ const button = (label, onclick, className = 'quiet', extra = {}) => el('button',
 const link = (label, href, className = 'quiet') => el('a', { href, className }, label);
 const away = (label, href) => (href ? el('a', { href, target: '_blank', rel: 'noreferrer', className: 'text-link' }, label) : null);
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+/** The text without the dots and spaces at its end. */
+function withoutEnd(text) {
+  let end = text.length;
+  while (end > 0 && /[.\s]/.test(text[end - 1])) end -= 1;
+  return text.slice(0, end);
+}
 
 // ---------- Talking to Vesper ----------
 
@@ -67,6 +73,7 @@ function say(text, action = null) {
   note('say', text, action);
   sayTimer = setTimeout(() => drop('say'), 5200);
 }
+const sayError = (error) => say(error.message);
 const hush = () => { clearTimeout(sayTimer); drop('say'); };
 
 // ---------- The window ----------
@@ -145,7 +152,9 @@ const message = (title, text, ...actions) => show('message', el('h1', {}, title)
 // ---------- Finding the way ----------
 
 let visit = 0;
-const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
+const notOpened = (error) => message('This did not open', error.message, button('Try again', openPage, 'main'));
+const openPage = () => { route().catch(notOpened); };
+const go = (hash) => { if (location.hash === hash) openPage(); else location.hash = hash; };
 async function route() {
   const mine = ++visit;
   stopLive();
@@ -156,10 +165,10 @@ async function route() {
     await (screens[name] ?? startScreen)(a, b, () => mine === visit);
     if (mine === visit && document.activeElement === document.body) win.focus({ preventScroll: true });
   } catch (error) {
-    if (mine === visit) message('This did not open', error.message, button('Try again', route, 'main'));
+    if (mine === visit) notOpened(error);
   }
 }
-addEventListener('hashchange', () => { hush(); route(); });
+addEventListener('hashchange', () => { hush(); openPage(); });
 
 // ---------- First page ----------
 
@@ -170,7 +179,7 @@ addEventListener('dragleave', (event) => { if (!event.relatedTarget) document.bo
 addEventListener('drop', (event) => {
   event.preventDefault();
   document.body.classList.remove('dragging');
-  if (['start', 'facts', 'profile', 'message'].includes(screen)) readResume(event.dataTransfer.files[0]);
+  if (['start', 'facts', 'profile', 'message'].includes(screen)) readResume(event.dataTransfer.files[0]).catch(sayError);
 });
 
 async function readResume(file) {
@@ -451,7 +460,9 @@ function searchWords(answers, asking = null) {
   const inner = (text) => (/^[A-Z][a-z]/.test(text ?? '') ? text[0].toLowerCase() + text.slice(1) : text);
   const has = (id) => id === asking || Boolean(valueOf(id));
   const where = { 'Remote only': 'remote', 'On site only': 'on site', 'Either is fine': 'remote or on site' }[valueOf('q_remote')] ?? valueOf('q_remote');
-  const hours = (valueOf('q_hours') ?? '').replace(/\s*(hours|hrs).*$/i, '');
+  const given = valueOf('q_hours') ?? '';
+  const unitAt = given.search(/hours|hrs/i);
+  const hours = unitAt === -1 ? given : given.slice(0, unitAt).trimEnd();
   return el('p', { className: 'search' },
     'Find me ', has('q_paid') && [word('q_paid', valueOf('q_paid') === 'Paid only' ? 'paid' : 'paid or unpaid'), ' '], 'internships',
     has('q_fields') && [' in ', word('q_fields', inner(valueOf('q_fields')))], has('q_remote') && [', ', word('q_remote', where)],
@@ -709,7 +720,7 @@ const desk = (() => {
 
   async function choose(id) {
     try { await flush(); } catch (error) {
-      say(`Your edit is not saved yet. ${error.message}`, button('Leave without it', () => { unsaved = null; hush(); choose(id); }));
+      say(`Your edit is not saved yet. ${error.message}`, button('Leave without it', () => { unsaved = null; hush(); choose(id).catch(sayError); }));
       return;
     }
     const before = open() ?? items().find((item) => item.id === id);
@@ -752,7 +763,7 @@ const desk = (() => {
     if (item.status === 'failed' || (stateOf(item) && !['waiting', 'sending', 'stopped'].includes(stateOf(item)) && item.status !== 'sent')) return `${subOf(item)}.`;
     if (item.proof?.status === 'fixed') return `We fixed a bug in their code. ${item.proof.impact ?? item.proof.title}`;
     const reason = item.decision?.reasons?.[0]?.text;
-    return reason ? `${reason.replace(/[.\s]+$/, '')}.` : item.reason;
+    return reason ? `${withoutEnd(reason)}.` : item.reason;
   }
 
   function actions(item) {
@@ -863,7 +874,7 @@ const desk = (() => {
     if (!next) return;
     event.preventDefault();
     next.focus();
-    if (!phone.matches) choose(next.dataset.row);
+    if (!phone.matches) choose(next.dataset.row).catch(sayError);
   }
 
   // ----- The open application -----
@@ -1005,7 +1016,7 @@ const desk = (() => {
     if (item.status === 'failed' && !item.email) return null; // the notice above already says why
     if (!item.email) return el('p', { className: 'fit' }, item.reason ?? 'There is no draft here.');
     const reasons = item.decision?.reasons ?? [];
-    return el('div', {}, el('p', { className: 'fit' }, reasons.slice(0, 2).map(({ text }) => `${text.replace(/[.\s]+$/, '')}.`).join(' ')),
+    return el('div', {}, el('p', { className: 'fit' }, reasons.slice(0, 2).map(({ text }) => `${withoutEnd(text)}.`).join(' ')),
       isEditing ? editor(item) : [el('div', { className: 'pair' }, letter(item), el('aside', { className: 'proof', 'aria-live': 'polite' })), answersOf(item)],
       showsCode && item.proof?.diff && code(item));
   }
@@ -1048,7 +1059,7 @@ const desk = (() => {
     for (const node of detail.querySelectorAll('.claim')) node.setAttribute('aria-pressed', String(Number(node.dataset.claim) === claimAt));
     const claim = item.claims?.[claimAt];
     const quotes = item.proof?.status === 'fixed' ? [] : (item.decision?.reasons ?? []).filter((reason) => reason.quote);
-    const inside = [proofOf(item, claim), quotes.length > 0 && el('div', { className: 'proof-in from-post' }, el('h3', {}, 'From their job post'), quotes.map((reason) => el('figure', {}, el('blockquote', {}, quoted(reason.quote)), el('figcaption', {}, `${reason.text.replace(/[.\s]+$/, '')}.`))))].filter(Boolean);
+    const inside = [proofOf(item, claim), quotes.length > 0 && el('div', { className: 'proof-in from-post' }, el('h3', {}, 'From their job post'), quotes.map((reason) => el('figure', {}, el('blockquote', {}, quoted(reason.quote)), el('figcaption', {}, `${withoutEnd(reason.text)}.`))))].filter(Boolean);
     side.hidden = !inside.length;
     side.parentElement.classList.toggle('alone', !inside.length);
     side.replaceChildren(...inside);
@@ -1067,10 +1078,12 @@ const desk = (() => {
 
   /** The bug as a picture: how many rows before, how many after. */
   function counted(proof) {
-    const counts = /(\d+)\D+?.*?(\d+) records/.exec(proof.impact ?? '');
-    if (!counts || Number(counts[2]) > 8) return null;
+    const impact = proof.impact ?? '';
+    const [after, ...later] = impact.matchAll(/\d+/g);
+    const before = later.find((number) => impact.startsWith(' records', number.index + number[0].length));
+    if (!before || Number(before[0]) > 8) return null;
     const bars = (count, name) => el('div', { className: `bars ${name}` }, el('div', {}, Array.from({ length: Number(count) }, () => el('i'))), el('span', {}, `${name === 'was' ? 'Their code' : 'Our fix'}: ${count} rows`));
-    return el('div', { className: 'counted' }, bars(counts[2], 'was'), bars(counts[1], 'is'));
+    return el('div', { className: 'counted' }, bars(before[0], 'was'), bars(after[0], 'is'));
   }
 
   function fix(item) {
@@ -1100,7 +1113,7 @@ const desk = (() => {
       return el('label', { htmlFor: id }, el('span', {}, label), field);
     };
     const change = (email) => ({ email });
-    return el('form', { className: 'editor', onsubmit: (event) => { event.preventDefault(); done(); } },
+    return el('form', { className: 'editor', onsubmit: (event) => { event.preventDefault(); done().catch(sayError); } },
       item.email.to && area('To', 'f-to', item.email.to, (to) => change({ to }), { isLine: true, type: 'email' }),
       area('Subject', 'f-subject', item.email.subject, (subject) => change({ subject }), { isLine: true, type: 'text' }),
       area('Letter', 'f-body', item.email.body, (body) => change({ body })),
@@ -1145,4 +1158,4 @@ const desk = (() => {
   return { view, settle, reveal, land, stop };
 })();
 
-route();
+openPage();

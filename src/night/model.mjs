@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { findProgram } from '../builder/sandbox.mjs';
 import { digest, readJson, writeJsonAtomic } from './journal.mjs';
 
 export const MODEL_ID = 'claude-cli';
@@ -162,8 +163,14 @@ export async function runClaude({ images = [], ...options }) {
 function spawnClaude({ prompt, timeoutMs, model = null, command = 'claude', signal, tools, cwd }) {
   const args = ['-p', '--output-format', 'json', ...tools, '--setting-sources', '', '--no-session-persistence'];
   if (model) args.push('--model', model);
+  const env = childEnv();
+  const program = path.isAbsolute(command) ? command : findProgram(command, env.PATH ?? '');
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], shell: false, env: childEnv() });
+    if (!program) {
+      reject(new ModelCallError('failed', `${command} could not start: spawn ${command} ENOENT`));
+      return;
+    }
+    const child = spawn(program, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], shell: false, env });
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -209,8 +216,17 @@ function unwrapBrief(text) {
   return text;
 }
 
+/** Take off a code fence around the whole text, if there is one. */
+function withoutFence(text) {
+  if (!text.startsWith('```') || !text.endsWith('\n```')) return text;
+  const inside = text.slice(text.startsWith('```json') ? 7 : 3, -4);
+  const space = inside.slice(0, inside.length - inside.trimStart().length);
+  const lineEnd = space.lastIndexOf('\n');
+  return lineEnd === -1 ? text : inside.slice(lineEnd + 1); // the opening fence has a line of its own
+}
+
 function parseJson(text) {
-  const bare = text.trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/, '$1');
+  const bare = withoutFence(text.trim());
   let value;
   try {
     value = JSON.parse(bare);

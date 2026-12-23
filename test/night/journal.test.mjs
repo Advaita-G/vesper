@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -48,6 +49,14 @@ describe('Journal', () => {
   });
 });
 
+describe('digest', () => {
+  it('orders keys by code unit, so saved digests stay valid', () => {
+    const expected = createHash('sha256').update('{"B":1,"a":2,"é":3}').digest('hex').slice(0, 16);
+    assert.equal(digest({ é: 3, a: 2, B: 1 }), expected);
+    assert.equal(digest({ a: 2, B: 1, é: 3 }), expected);
+  });
+});
+
 describe('atomic files', () => {
   it('replace a file whole and leave no temporary file behind', () => {
     const dir = temp();
@@ -79,7 +88,12 @@ describe('run lock', () => {
 
   it('treats a half-written lock file as dead', () => {
     const dir = temp();
-    writeFileSync(path.join(dir, 'lock.json'), '{"pid":');
-    acquireLock(dir).release();
+    const file = path.join(dir, 'lock.json');
+    writeFileSync(file, '{"pid":');
+    const lock = acquireLock(dir);
+    const { pid, token } = JSON.parse(readFileSync(file, 'utf8'));
+    assert.deepEqual({ pid, token }, { pid: process.pid, token: lock.token });
+    lock.release();
+    assert.deepEqual(readdirSync(dir), []);
   });
 });

@@ -97,7 +97,7 @@ export function createSea(canvas, still) {
   let clock = 0, swellAt = -100, last = 0, followed = null, isReady = false, isAsleep = true;
   let drawn = '';
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
-  if (!gl) { canvas.remove(); return controls; } // the page keeps its plain sea color
+  let at = {}; // where the shader keeps each value
 
   const shader = (type, source) => {
     const made = gl.createShader(type);
@@ -106,16 +106,18 @@ export function createSea(canvas, still) {
     if (!gl.getShaderParameter(made, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(made));
     return made;
   };
-  const program = gl.createProgram();
-  gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
-  const at = Object.fromEntries(['size', 'scale', 'time', 'day', 'rough', 'box', 'hush', 'swell'].map((name) => [name, gl.getUniformLocation(program, name)]));
+  function prepare() {
+    const program = gl.createProgram();
+    gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
+    at = Object.fromEntries(['size', 'scale', 'time', 'day', 'rough', 'box', 'hush', 'swell'].map((name) => [name, gl.getUniformLocation(program, name)]));
+  }
 
   function resize() {
     const scale = Math.min(1.5, devicePixelRatio, 1900 / innerWidth);
@@ -164,20 +166,27 @@ export function createSea(canvas, still) {
     requestAnimationFrame(frame);
   }
 
-  const picture = new Image();
-  picture.onload = () => {
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
-    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    isReady = true;
-    Object.assign(now, goal);
-    resize();
-    canvas.classList.add('ready');
-  };
-  picture.src = 'sea.webp';
-  addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', wake);
+  function start() {
+    const picture = new Image();
+    picture.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
+      for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      isReady = true;
+      Object.assign(now, goal);
+      resize();
+      canvas.classList.add('ready');
+    };
+    picture.src = 'sea.webp';
+    addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', wake);
+  }
+
+  if (gl) {
+    prepare();
+    start();
+  } else canvas.remove(); // the page keeps its plain sea color
   return controls;
 }

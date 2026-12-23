@@ -1,6 +1,6 @@
 # How Vesper was built
 
-All work happened during the event, on Dec 22, 2026. Times are Pacific.
+All work happened during the event, on Dec 22 and 23, 2026. Times are Pacific.
 
 ## Tirion sessions
 
@@ -15,6 +15,7 @@ All work happened during the event, on Dec 22, 2026. Times are Pacific.
 | 10:50 | `sess_ac1414681c3c53a7` | `src/outbox/` and `src/forms/` | Completed |
 | 10:52 | `sess_12859fa1aa7d2bd1` | `src/web/` | Failed. Finished with Claude Code |
 | 11:11 | `sess_c010e8888354f750` | `src/night/` and the doctor | Completed |
+| Dec 23, 9:41 | `sess_6b7662de715bcfdd` | Fixes for the 25 issues of our first SonarQube Cloud scan | Completed. 320 tests pass |
 
 Tirion also runs inside the product: it makes every code change of the Builder.
 

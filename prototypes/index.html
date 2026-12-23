@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="index.css">
 </head>
 <body>
-<canvas id="sea" aria-hidden="true"></canvas>
+<canvas id="sea" role="presentation"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header id="top">
   <a class="brand" href="#/" aria-label="Vesper, first page">
@@ -27,7 +27,7 @@
 <div id="hero"></div>
 <main id="main" tabindex="-1"></main>
 <div id="undo" role="status"></div>
-<input type="file" id="resume" accept="application/pdf,.pdf" hidden>
+<input type="file" id="resume" aria-label="Résumé PDF" accept="application/pdf,.pdf" hidden>
 <noscript>Vesper needs JavaScript to run.</noscript>
 <script type="module" src="index.js"></script>
 </body>

@@ -4,7 +4,7 @@
  * Another website must not be able to use it: Host, Origin and a session cookie are checked first.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { readFile, realpath } from 'node:fs/promises';
+import { readFile, readdir, realpath } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -171,15 +171,24 @@ async function answerApi({ ctx, token }, req, res, address) {
 
 // ---------- Files ----------
 
+/** The entry of a folder with exactly this name. The path is built from the folder's own list, never from the request. */
+async function listed(dir, name) {
+  const entry = (await readdir(dir)).find((one) => one === name);
+  if (entry === undefined) throw notFound();
+  return path.join(dir, entry);
+}
+
 /** The real file behind an address. It must lie inside the public folder, also after links are followed. */
 async function publicFile(publicDir, address) {
   const name = address === '/' ? 'index.html' : decode(address).slice(1);
   if (name.includes('\\') || name.split('/').some((part) => part === '' || part.startsWith('.'))) throw notFound();
   const reader = PDF_READER.exec(name);
-  if (reader) return path.join(PDF_READER_DIR, reader[1]);
+  if (reader) return listed(PDF_READER_DIR, reader[1]);
   if (publicDir === PUBLIC_DIR && !SITE_FILES.has(name) && !LOGO.test(name)) throw notFound();
   const root = await realpath(publicDir);
-  const file = await realpath(path.join(root, name));
+  let found = root;
+  for (const part of name.split('/')) found = await listed(found, part);
+  const file = await realpath(found);
   if (!file.startsWith(`${root}${path.sep}`)) throw notFound();
   return file;
 }

@@ -90,7 +90,7 @@ export function schedule(ctx, params, save) {
   const key = keyOf(params);
   const timer = setTimeout(() => {
     ctx.deliveries.set(key, null);
-    run(ctx, key, save);
+    run(ctx, key, save).catch((error) => ctx.log(error));
   }, ctx.undoMs);
   ctx.deliveries.set(key, timer);
 }

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
-  accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -104,12 +104,13 @@ function ancestors(file) {
   return list;
 }
 
-function findProgram(name, searchPath) {
+/** The absolute path of a program, looked up only in the absolute folders of a PATH. Null when it is not there. */
+export function findProgram(name, searchPath) {
   for (const dir of searchPath.split(':').filter((item) => path.isAbsolute(item))) {
     const file = path.join(dir, name);
     try {
       accessSync(file, constants.X_OK);
-      return file;
+      if (statSync(file).isFile()) return file;
     } catch {
       // not in this folder: try the next one
     }

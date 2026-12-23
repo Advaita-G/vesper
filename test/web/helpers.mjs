@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -31,7 +31,7 @@ export const fakeAsk = () => async (_prompt, input) => {
 export async function start(options = {}) {
   const home = options.home ?? path.join(temp(), 'home');
   const publicDir = path.join(temp(), 'public');
-  new RunStore(publicDir); // only makes the folder
+  mkdirSync(publicDir, { recursive: true });
   writeFileSync(path.join(publicDir, 'index.html'), '<h1>Vesper</h1>');
   writeFileSync(path.join(path.dirname(publicDir), 'secret.txt'), 'secret');
   const alive = new Set();
