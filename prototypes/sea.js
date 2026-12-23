@@ -12,6 +12,7 @@ uniform float time;
 uniform float day;      // 0 night, .5 dawn, 1 morning
 uniform float rough;    // 1 decisions wait, 0 nothing left
 uniform vec4 box;       // window centre and half size
+uniform float hush;     // 1 softens the brightest foam while white words float on the open water
 uniform float swell;    // seconds since the last swell
 
 float hash(vec2 v) { return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
@@ -77,16 +78,19 @@ void main() {
   color = mix(color, mix(vec3(.42, .82, .86), vec3(.93, 1., .99), day), foam * .55);
   color += push * mix(vec3(.06, .2, .24), vec3(.16, .17, .15), day);
 
+  float bright = light(color);
+  color *= mix(1., min(1., (.45 + .5 * (bright - .45)) / max(bright, .001)), hush);
+
   gl_FragColor = vec4(color, 1.);
 }`;
 
 const ease = (now, goal, seconds, step) => now + (goal - now) * (1 - Math.exp(-step / seconds));
 
 export function createSea(canvas, still) {
-  const goal = { day: 0, rough: 1 };
-  const now = { day: 0, rough: 1 };
+  const goal = { day: 0, rough: 1, hush: 0 };
+  const now = { ...goal };
   const controls = {
-    set({ day = goal.day, rough = goal.rough }) { goal.day = day; goal.rough = rough; wake(); },
+    set(change) { Object.assign(goal, change); wake(); },
     swell() { if (!still.matches) swellAt = clock; },
     follow(element) { followed = element; wake(); },
   };
@@ -111,7 +115,7 @@ export function createSea(canvas, still) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
-  const at = Object.fromEntries(['size', 'scale', 'time', 'day', 'rough', 'box', 'swell'].map((name) => [name, gl.getUniformLocation(program, name)]));
+  const at = Object.fromEntries(['size', 'scale', 'time', 'day', 'rough', 'box', 'hush', 'swell'].map((name) => [name, gl.getUniformLocation(program, name)]));
 
   function resize() {
     const scale = Math.min(1.5, devicePixelRatio, 1900 / innerWidth);
@@ -123,7 +127,7 @@ export function createSea(canvas, still) {
 
   function draw() {
     const box = followed?.getBoundingClientRect() ?? { x: 0, y: innerHeight * 2, width: 10, height: 10 };
-    const state = [box.x, box.y, box.width, box.height, now.day, now.rough, canvas.width].join();
+    const state = [box.x, box.y, box.width, box.height, now.day, now.rough, now.hush, canvas.width].join();
     if (still.matches && state === drawn) return;
     drawn = state;
     const width = canvas.width / innerWidth;
@@ -133,6 +137,7 @@ export function createSea(canvas, still) {
     gl.uniform1f(at.time, clock + 12);
     gl.uniform1f(at.day, now.day);
     gl.uniform1f(at.rough, now.rough);
+    gl.uniform1f(at.hush, now.hush);
     gl.uniform4f(at.box, box.x + box.width / 2, box.y + box.height / 2, box.width / 2, box.height / 2);
     gl.uniform1f(at.swell, clock - swellAt);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -149,6 +154,7 @@ export function createSea(canvas, still) {
       clock += step;
       now.day = ease(now.day, goal.day, .55, step);
       now.rough = ease(now.rough, goal.rough, 1.2, step);
+      now.hush = ease(now.hush, goal.hush, .7, step);
     }
     draw();
   }

@@ -17,6 +17,9 @@ const JSON_LIMIT = 128 * 1024;
 const PUBLIC_DIR = fileURLToPath(new URL('../../prototypes/', import.meta.url));
 // Only the shipped site is public. Prototypes and design notes stay private.
 const SITE_FILES = new Set(['index.html', 'index.css', 'index.js', 'sea.js', 'sea.webp', 'sample.json', 'mona-sans.woff2', 'mona-sans.LICENSE.txt']);
+// The browser draws the person's own résumé with the PDF reader Vesper already uses.
+const PDF_READER = /^pdf\/(pdfjs[a-z0-9_-]*\.mjs)$/;
+const PDF_READER_DIR = path.dirname(fileURLToPath(import.meta.resolve('unpdf/pdfjs')));
 const LOGO = /^logos\/[a-z0-9-]+\.png$/;
 const READS = ['GET', 'HEAD'];
 const BODY_TYPES = { json: 'application/json', pdf: 'application/pdf' };
@@ -172,6 +175,8 @@ async function answerApi({ ctx, token }, req, res, address) {
 async function publicFile(publicDir, address) {
   const name = address === '/' ? 'index.html' : decode(address).slice(1);
   if (name.includes('\\') || name.split('/').some((part) => part === '' || part.startsWith('.'))) throw notFound();
+  const reader = PDF_READER.exec(name);
+  if (reader) return path.join(PDF_READER_DIR, reader[1]);
   if (publicDir === PUBLIC_DIR && !SITE_FILES.has(name) && !LOGO.test(name)) throw notFound();
   const root = await realpath(publicDir);
   const file = await realpath(path.join(root, name));

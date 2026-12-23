@@ -47,7 +47,8 @@ function paint() {
       const light = .7+.4*b+.36*current+.24*water;
       const bands = exp(-abs(d+.08)*5.2) * light;
       const lip = exp(-abs(d)*15) * (1.25+current*.7);
-      const spray = random(), grains = random();
+      // Joined drops, not random dots: single bright pixels look like grain when the water moves.
+      const spray = .5+.5*sea(x*430+fine*3,y*280+swell*3,4), grains = .5+.5*sea(x*610+7,y*400+fine*2,3);
       const foam = clamp(.94-abs(d)*31+fine*.91+swell*.65+(spray-.5)*.6);
       const veins = pow(1-abs(swell+.19*fine),12);
       const froth = clamp(.34+swell+.26*current+fine*.54) * exp(-abs(d-.046)*9);
@@ -57,7 +58,7 @@ function paint() {
       const turquoise = bands*(.48+.27*swell+.22*water)+lip*.41+froth*.38;
       const blue = exp(-abs(d+.22)*3.1)*(.74+a*.4+current*.26+water*.23) + .19 * (a+b+water);
       const violet = exp(-abs(x-.34)*4-abs(y-1)*3)*(.8+current*.8);
-      const grain = (grains-.5)*(7+18*bands);
+      const grain = (random()-.5)*2;
       frame.data[i] = 7 + 7*blue + 24*violet + 10*turquoise + 177*white + grain;
       frame.data[i+1] = 11 + 51*blue + 157*turquoise + 164*white + grain;
       frame.data[i+2] = 34 + 108*blue + 65*violet + 117*turquoise + 145*white + grain;

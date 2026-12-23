@@ -74,11 +74,11 @@ const hush = () => { clearTimeout(sayTimer); drop('say'); };
 // Width and height of the window on each screen. A missing height fits what is inside.
 const SIZES = {
   start: { width: 1060, top: () => hero.getBoundingClientRect().bottom + (phone.matches ? 28 : 44), full: true },
-  facts: { width: 1060, full: true },
+  facts: { width: 1240, full: true },
   profile: { width: 640, full: true },
-  question: { width: 580 },
+  question: { width: 720 },
   plan: { width: 680 },
-  night: { width: 560 },
+  night: { width: 1180, full: true },
   message: { width: 520 },
   morning: { width: 1320, full: true },
 };
@@ -109,6 +109,20 @@ function light(day) {
   document.body.classList.toggle('bright', day > 0.6);
 }
 
+/** The first page goes from night to morning once. That is the product in a few seconds. */
+let dawnTimer = null;
+let isMorning = false;
+function dawn() {
+  if (isMorning || still.matches) { light(1); return; }
+  light(0);
+  const from = performance.now() + 1500;
+  dawnTimer = setInterval(() => {
+    const share = Math.max(0, Math.min(1, (performance.now() - from) / 6000));
+    light(share ** 4 / (share ** 4 + (1 - share) ** 4)); // quick through the middle, where no text color reads well
+    if (share === 1) { isMorning = true; clearInterval(dawnTimer); }
+  }, 50);
+}
+
 function show(name, ...children) {
   const isFirst = screen === null;
   if (name !== 'start') hero.replaceChildren();
@@ -116,7 +130,10 @@ function show(name, ...children) {
   document.body.dataset.screen = name;
   win.replaceChildren(el('div', { className: `inside ${name}` }, children));
   place(isFirst);
-  light(HOURS[name]);
+  sea.follow(name === 'night' ? null : win); // at night the jobs float on the open water
+  sea.set({ hush: name === 'night' ? 1 : 0 });
+  clearInterval(dawnTimer);
+  if (name === 'start') dawn(); else light(HOURS[name]);
   const active = { plan: 'tonight', night: 'tonight', morning: 'morning', facts: 'profile', profile: 'profile' }[name];
   for (const item of document.querySelectorAll('#top nav a')) {
     if (item.hash === `#/${active}`) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
@@ -244,6 +261,7 @@ function ask(question, { answers, count = '', back = null, done, isBlocking = fa
     asked.set(question.id, question);
     await done();
   });
+  const soFar = !isBlocking && el('div', { className: 'so-far' }, el('h2', {}, 'Your plan so far'), searchWords(answers, question.id));
   show('question', el('form', { onsubmit: submit, noValidate: true },
     (back || count) && el('div', { className: 'question-top' }, back ? button('Back', back, 'text-link') : el('span'), el('span', { className: 'count' }, count)),
     el('h1', {}, field ? el('label', { htmlFor: 'answer' }, question.text) : question.text),
@@ -251,7 +269,7 @@ function ask(question, { answers, count = '', back = null, done, isBlocking = fa
     field ?? el('div', { className: 'choices', role: 'group', 'aria-label': question.text }, buttons), problem,
     (field || isMulti || !isRequired) && el('div', { className: 'actions' },
       !isRequired && button('Skip', tryTo(async () => { asked.set(question.id, question); await done(); }), 'quiet'),
-      (field || isMulti) && el('button', { type: 'submit', className: 'main' }, 'Continue'))));
+      (field || isMulti) && el('button', { type: 'submit', className: 'main' }, 'Continue'))), soFar);
   if (isBlocking) light(1); // a question from the morning report stays in the morning
   field?.focus({ preventScroll: true });
 }
@@ -282,6 +300,79 @@ function paper(text, facts, point) {
   return el('div', { className: 'paper', tabIndex: 0, role: 'region', 'aria-label': 'Your résumé' }, parts, text.slice(at));
 }
 
+/** The person's own PDF, drawn as it looks, with a mark on each line Vesper used. Null when there is no PDF to draw. */
+async function realPage(facts, point) {
+  const reply = await fetch('/api/resume');
+  if (!reply.ok) return null;
+  const { getDocument } = await import('./pdf/pdfjs.mjs');
+  const file = await getDocument({ data: new Uint8Array(await reply.arrayBuffer()), isEvalSupported: false, useSystemFonts: true }).promise;
+  const quotes = facts.map((fact) => ({ id: fact.id, text: quoteOf(fact)?.replace(/\s+/g, '').toLowerCase() })).filter((one) => one.text);
+  const sheets = [];
+  for (let number = 1; number <= file.numPages; number++) {
+    const page = await file.getPage(number);
+    const [, , wide, tall] = page.view;
+    const view = page.getViewport({ scale: 1 });
+    // Every letter remembers its place, so a quote can be found even when the PDF breaks its lines elsewhere.
+    const letters = [];
+    for (const { str, transform, width, height } of (await page.getTextContent()).items) {
+      const [x, y] = view.convertToViewportPoint(transform[4], transform[5]);
+      const size = height || Math.hypot(transform[2], transform[3]);
+      [...str].forEach((letter, i) => { if (letter.trim()) letters.push({ letter: letter.toLowerCase(), x: x + (width * i) / str.length, w: width / str.length, y: y - size, h: size * 1.25 }); });
+    }
+    if (!letters.length) continue;
+    // Leave out most of the empty paper edge, so the words are large enough to read.
+    const edge = 30;
+    const left = Math.max(0, Math.min(...letters.map((one) => one.x)) - edge), right = Math.max(view.width - left, Math.min(view.width, Math.max(...letters.map((one) => one.x + one.w)) + edge));
+    const top = Math.max(0, Math.min(...letters.map((one) => one.y)) - edge), bottom = view.height;
+    const sharp = Math.min(3, 1240 / (right - left));
+    const canvas = el('canvas', { width: Math.round((right - left) * sharp), height: Math.round((bottom - top) * sharp) });
+    await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport: page.getViewport({ scale: sharp, offsetX: -left * sharp, offsetY: -top * sharp }) }).promise;
+    const all = letters.map((one) => one.letter).join('');
+    const marks = quotes.flatMap(({ id, text }) => {
+      const at = all.indexOf(text);
+      if (at < 0) return [];
+      const lines = [];
+      for (const one of letters.slice(at, at + text.length)) {
+        const line = lines.at(-1);
+        if (line && Math.abs(line.y - one.y) < one.h / 2) { line.right = Math.max(line.right, one.x + one.w); line.x = Math.min(line.x, one.x); } else lines.push({ ...one, right: one.x + one.w });
+      }
+      const share = (value, whole) => `${(value / whole) * 100}%`;
+      return lines.map((line) => {
+        const mark = el('mark', { 'data-fact': id, onmouseenter: () => point(id), onclick: () => point(id, true) });
+        Object.assign(mark.style, { left: share(line.x - left, right - left), top: share(line.y - top, bottom - top), width: share(line.right - line.x, right - left), height: share(line.h, bottom - top) });
+        return mark;
+      });
+    });
+    sheets.push(el('div', { className: 'sheet' }, canvas, marks));
+  }
+  return sheets.length ? el('div', { className: 'pages', tabIndex: 0, role: 'region', 'aria-label': 'Your résumé' }, sheets) : null;
+}
+
+/** Each line leaves the page and lands in the list, once, so the person sees where every fact came from. */
+function liftFacts() {
+  const frame = win.getBoundingClientRect();
+  const list = $('.fact-list').getBoundingClientRect();
+  let order = 0;
+  for (const row of win.querySelectorAll('.fact')) {
+    const mark = $(`.sheet mark[data-fact="${row.dataset.fact}"]`);
+    if (!mark) continue;
+    const from = mark.getBoundingClientRect(), to = $('.fact-text', row).getBoundingClientRect();
+    if (to.top > list.bottom || from.top > frame.bottom || !from.width) continue;
+    const canvas = $('canvas', mark.parentElement), sheet = canvas.getBoundingClientRect(), sharp = canvas.width / sheet.width;
+    const strip = el('canvas', { className: 'strip', width: Math.ceil(from.width * sharp), height: Math.ceil(from.height * sharp) });
+    strip.getContext('2d').drawImage(canvas, (from.left - sheet.left) * sharp, (from.top - sheet.top) * sharp, strip.width, strip.height, 0, 0, strip.width, strip.height);
+    Object.assign(strip.style, { left: `${from.left - frame.left}px`, top: `${from.top - frame.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+    win.append(strip);
+    const delay = 350 + order++ * 130;
+    const move = `translate(${to.left + 12 - from.left}px, ${to.top + 9 - from.top}px)`;
+    strip.animate([{ transform: 'none', opacity: 0 }, { transform: 'translateY(-4px)', opacity: 1, offset: 0.2 }, { transform: move, opacity: 1, offset: 0.85 }, { transform: move, opacity: 0 }],
+      { duration: 900, delay, easing: 'cubic-bezier(.77, 0, .175, 1)', fill: 'both' }).finished.then(() => strip.remove(), () => strip.remove());
+    row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: delay + 740, fill: 'backwards' });
+    mark.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 260, delay: delay - 200, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'backwards' });
+  }
+}
+
+let lifted = null; // the list that already arrived, so a small fix does not play it again
 async function factScreen(_a, _b, isMine) {
   const { facts, ready, resumeText } = await api('GET', '/api/facts');
   if (!isMine()) return;
@@ -303,8 +394,10 @@ async function factScreen(_a, _b, isMine) {
   const groups = KINDS.map(([kind, name]) => [name, kept.filter((fact) => fact.kind === kind)]);
   groups.push(['Other', kept.filter((fact) => !KINDS.some(([kind]) => kind === fact.kind))]);
   const place = $('.fact-list')?.scrollTop ?? 0;
+  const drawn = $('.pages') ?? (hasPaper ? await realPage(kept, point).catch(() => null) : null); // the plain text is still there when a PDF will not draw
+  if (!isMine()) return;
   show(hasPaper ? 'facts' : 'profile',
-    hasPaper && el('section', { className: 'side' }, paper(resumeText, kept, point)),
+    hasPaper && el('section', { className: 'side' }, drawn ?? paper(resumeText, kept, point)),
     el('section', { className: 'found' },
       hasPaper && button('See your résumé', (event) => { const isOpen = $('.facts').toggleAttribute('data-paper'); event.currentTarget.textContent = isOpen ? 'See what Vesper found' : 'See your résumé'; }, 'text-link paper-toggle'),
       el('div', { className: 'found-top' }, el('h1', {}, proposed.length ? 'Is this right?' : 'What Vesper knows about you'),
@@ -314,6 +407,9 @@ async function factScreen(_a, _b, isMine) {
         button('Use a new résumé', pick, 'quiet'),
         proposed.length ? button('Yes, use these', confirmAll, 'main') : link(ready ? 'Set up tonight' : 'Answer the questions', ready ? '#/tonight' : '#/questions', 'main'))));
   $('.fact-list').scrollTop = place;
+  const batch = proposed.map((fact) => fact.id).join();
+  if (drawn && batch && lifted === null && !still.matches && !phone.matches) requestAnimationFrame(() => { if (isMine() && $('.fact-list')) liftFacts(); });
+  if (batch) lifted = batch;
 }
 
 function factRow(fact, { point, refresh }) {
@@ -340,17 +436,22 @@ const isWorking = (run) => ['running', 'stopping'].includes(run.status);
 const timeOf = (date) => new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const dayOf = (date) => new Date(date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 
-/** The whole search as a few short sentences. Each part the person chose can be pressed and changed. */
-function searchWords(answers) {
+/** The whole search as a few short sentences. On the plan each part can be pressed and changed. While asking, the open part is a gap. */
+function searchWords(answers, asking = null) {
   const valueOf = (id) => { const value = answers.find((answer) => answer.questionId === id)?.value; return value === undefined ? null : [value].flat().join(', '); };
-  const word = (id, text = valueOf(id)) => el('a', { className: 'word', href: `#/questions/edit/${id}`, title: 'Change this' }, text);
+  const word = (id, text = valueOf(id)) => {
+    if (id === asking) return el('span', { className: 'gap' }, '\u00a0');
+    return asking ? el('b', { className: 'word' }, text) : el('a', { className: 'word', href: `#/questions/edit/${id}`, title: 'Change this' }, text);
+  };
   const inner = (text) => (/^[A-Z][a-z]/.test(text ?? '') ? text[0].toLowerCase() + text.slice(1) : text);
-  const has = (id) => Boolean(valueOf(id));
-  const where = { 'Remote only': 'remote only', 'On site only': 'on site', 'Either is fine': 'remote or on site' }[valueOf('q_remote')] ?? valueOf('q_remote');
+  const has = (id) => id === asking || Boolean(valueOf(id));
+  const where = { 'Remote only': 'remote', 'On site only': 'on site', 'Either is fine': 'remote or on site' }[valueOf('q_remote')] ?? valueOf('q_remote');
+  const hours = (valueOf('q_hours') ?? '').replace(/\s*(hours|hrs).*$/i, '');
   return el('p', { className: 'search' },
-    'Find me ', has('q_paid') && [word('q_paid', valueOf('q_paid') === 'Paid only' ? 'paid' : 'paid or unpaid'), ' '], 'internships in ', word('q_fields', inner(valueOf('q_fields'))), '. ',
-    has('q_remote') && [word('q_remote', where[0].toUpperCase() + where.slice(1)), ', '], has('q_location') && ['near ', word('q_location'), ', '], has('q_country') && [/^united (states|kingdom)/i.test(valueOf('q_country')) ? 'in the ' : 'in ', word('q_country'), '. '],
-    has('q_dates') && ['I am free ', word('q_dates'), has('q_hours') ? ', ' : '. '], has('q_hours') && [word('q_hours', `${valueOf('q_hours').replace(/\s*(hours|hrs).*$/i, '')} hours`), ' a week. '],
+    'Find me ', has('q_paid') && [word('q_paid', valueOf('q_paid') === 'Paid only' ? 'paid' : 'paid or unpaid'), ' '], 'internships',
+    has('q_fields') && [' in ', word('q_fields', inner(valueOf('q_fields')))], has('q_remote') && [', ', word('q_remote', where)],
+    has('q_location') && [', near ', word('q_location')], has('q_country') && [/^united (states|kingdom)/i.test(valueOf('q_country')) ? ', in the ' : ', in ', word('q_country')], '. ',
+    has('q_dates') && ['I am free ', word('q_dates')], has('q_hours') && [has('q_dates') ? ', ' : 'I can work ', word('q_hours', `${hours} hours`), ' a week'], (has('q_dates') || has('q_hours')) && '. ',
     has('q_fields_refused') && ['Skip ', word('q_fields_refused'), '.']);
 }
 
@@ -381,46 +482,98 @@ async function tonightScreen(_a, _b, isMine) {
       el('div', { className: 'actions' }, button('Short practice', start(true), 'quiet'), button('Start the night', start(false), 'main'))));
 }
 
+const STAYS = 'It fits you. Getting it ready.';
 function nightScreen(run) {
   const clock = el('time', { className: 'clock' });
-  const now = el('p', { className: 'now', 'aria-live': 'polite' }, 'Starting the night.');
   const until = run.practice ? 'Practice night' : run.stopAt ? `Until ${timeOf(run.stopAt)}` : '';
-  const count = el('span', {}, until);
-  const list = el('ol', { className: 'decided' });
-  const read = new Set();
-  let total = 0;
-  show('night', el('div', { className: 'night-top' }, clock, count), now, list, el('div', { className: 'actions' },
-    el('span', { className: 'hint' }, 'You can close this page. Keep the computer awake.'),
-    button('Stop for tonight', doing(async () => { await api('POST', `/api/runs/${run.id}/stop`, {}); say('Stopping. Finished work is kept.'); }), 'quiet')));
+  const count = el('p', { className: 'night-count' }, until);
+  const now = el('p', { className: 'now', 'aria-live': 'polite' }, 'Starting the night.');
+  const water = el('ol', { className: 'water', 'aria-label': 'Jobs Vesper is reading' });
+  const kept = el('ol', { className: 'kept', 'aria-label': 'Jobs that stay' });
+  const keptTitle = el('h2', { hidden: true }, 'Still afloat');
+  const seen = new Set(), waiting = [];
+  const lanes = () => (phone.matches ? 2 : 3);
+  let cases = [], isLoading = null, pump = null, lastWords = null;
+
+  show('night', el('header', { className: 'night-top' }, el('div', {}, clock, count), now), water,
+    el('footer', { className: 'night-foot' }, el('div', {}, keptTitle, kept),
+      el('div', { className: 'night-stop' }, el('span', { className: 'hint' }, 'You can close this page. Keep the computer awake.'),
+        button('Stop for tonight', doing(async () => { await api('POST', `/api/runs/${run.id}/stop`, {}); say('Stopping. Finished work is kept.'); }), 'quiet'))));
+
+  const isDecided = (item) => !['found', 'new'].includes(item.status);
+  const isNo = (item) => item.status === 'turned_down';
+  const load = () => (isLoading ??= api('GET', `/api/runs/${encodeURIComponent(run.id)}/cases`).then((reply) => { cases = reply.cases; }).finally(() => { isLoading = null; }));
+  const tell = () => {
+    const done = cases.filter(isDecided).length;
+    count.textContent = [until, done && `${plural(done, 'job')} read`].filter(Boolean).join(', ');
+  };
+  const keep = (item) => {
+    if ([...kept.children].some((one) => one.dataset.job === item.id)) return null;
+    keptTitle.hidden = false;
+    const one = el('li', { 'data-job': item.id, title: item.title }, logo(item.company, 44), el('span', {}, item.company));
+    kept.append(one);
+    return one;
+  };
+  /** A good job slides down to the ones that stay. A bad one sinks where it is. */
+  const settle = (raft, item) => {
+    if (!raft.isConnected) return;
+    if (isNo(item)) raft.classList.add('sunk');
+    else {
+      const from = $('.logo', raft).getBoundingClientRect(), one = keep(item);
+      raft.remove();
+      const box = one && $('.logo', one), to = box?.getBoundingClientRect();
+      if (box && !still.matches) box.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.77, 0, .175, 1)' });
+      sea.swell();
+      return;
+    }
+    setTimeout(() => raft.remove(), still.matches ? 0 : 1000);
+  };
+  const next = () => {
+    if (!water.isConnected || !waiting.length || water.querySelectorAll('li:not(.sunk)').length >= lanes()) return;
+    // A fast night may skip a few. The count above and the morning still have them all.
+    while (waiting.length > 9 && isNo(waiting[0])) waiting.shift();
+    const item = waiting.shift();
+    const used = new Set([...water.children].map((one) => one.dataset.lane));
+    const lane = ['0', '1', '2'].slice(0, lanes()).find((one) => !used.has(one));
+    if (lane === undefined) { waiting.unshift(item); return; }
+    const raft = el('li', { 'data-lane': lane }, logo(item.company, phone.matches ? 60 : 84), el('div', {}, el('b', {}, item.company), el('p', {}, isNo(item) ? item.reason : STAYS)));
+    water.append(raft);
+    setTimeout(() => settle(raft, item), waiting.length > 4 ? 2300 : 4200);
+  };
   const tick = () => {
     clock.textContent = timeOf(Date.now());
     const from = Date.parse(run.startedAt), to = Date.parse(run.stopAt);
-    const share = run.practice ? read.size / (total || 40) : (Date.now() - from) / (to - from);
+    const share = run.practice ? cases.filter(isDecided).length / (cases.length || 40) : (Date.now() - from) / (to - from);
     sea.set({ day: Math.max(0, Math.min(1, share || 0)) * 0.46 });
   };
   stopLive();
   tick();
   clockTimer = setInterval(tick, 1000);
+  pump = setInterval(() => { if (water.isConnected) next(); else clearInterval(pump); }, 320);
+  // Jobs from before this page was open are not played again. The good ones are already there.
+  const first = load().then(() => { for (const item of cases.filter(isDecided)) { seen.add(item.id); if (!isNo(item)) keep(item); } tell(); }).catch(() => {});
   live = new EventSource(`/api/runs/${run.id}/live`);
   const decided = async (caseId) => {
-    if (read.has(caseId)) return;
-    read.add(caseId);
-    const { cases } = await api('GET', `/api/runs/${encodeURIComponent(run.id)}/cases`);
-    total = cases.length;
+    await first;
+    if (seen.has(caseId)) return;
+    await load();
+    if (!isDecided(cases.find((one) => one.id === caseId) ?? { status: 'new' })) await load(); // a reload already on its way may be older than this decision
     const item = cases.find((one) => one.id === caseId);
-    if (!item || !list.isConnected || list.firstChild?.dataset.said === item.company + item.reason) return;
-    count.textContent = [until, `${plural(read.size, 'job')} read`].filter(Boolean).join(' · ');
-    const isNo = item.status === 'turned_down';
-    list.prepend(el('li', {}, logo(item.company, 28), el('div', {}, el('b', {}, item.company), el('span', {}, isNo ? item.reason : 'A good fit. Getting it ready.'))));
-    list.firstChild.dataset.said = item.company + item.reason;
-    while (list.children.length > 4) list.lastChild.remove();
+    if (!item || !isDecided(item) || seen.has(caseId)) return;
+    seen.add(caseId);
+    tell();
+    // Several jobs at one company with one reason are one thing to read.
+    const words = isNo(item) && item.company + item.reason;
+    if (words && words === lastWords) return;
+    lastWords = words;
+    waiting.push(item);
   };
   live.addEventListener('step', (event) => {
     const step = JSON.parse(event.data);
     now.textContent = step.text;
     if (/^Decided on/.test(step.text)) decided(step.caseId).catch(() => {}); // the line above still moves on without the reason
   });
-  live.addEventListener('error', () => { if (list.isConnected) now.textContent = 'Reconnecting to the night.'; });
+  live.addEventListener('error', () => { if (water.isConnected) now.textContent = 'Reconnecting to the night.'; });
   live.addEventListener('end', () => { stopLive(); if (screen === 'night') { sea.swell(); go(`#/morning/${encodeURIComponent(run.id)}`); } });
 }
 
@@ -453,7 +606,7 @@ async function morningScreen(runId, caseId, isMine) {
   show('morning', desk.view(data, caseId));
   desk.settle();
   desk.reveal();
-  if (caseId) desk.land();
+  desk.land();
 }
 
 const stateOf = (item) => item.delivery?.state ?? null;
@@ -466,9 +619,10 @@ function groupOf(item) {
 }
 const GROUPS = [['ready', 'Ready'], ['needs', 'Needs you'], ['applied', 'Applied'], ['no', 'Turned down']];
 
-/** The morning window: the list on the left, one open application on the right. */
+/** The morning window. It opens on the shore: good jobs stand above the waterline and the rest lie under it.
+    One job opens as a letter, with the list beside it. */
 const desk = (() => {
-  let data, openId, claimAt, isEditing, showsCode, showsNo, isAsking, poll, saveTimer, unsaved, list, detail, root;
+  let data, openId, claimAt, isEditing, showsCode, showsNo, isAsking, poll, saveTimer, unsaved, shore, list, detail, root, sunkId;
   const key = () => encodeURIComponent(data.report.run.id);
   const items = () => {
     const { finalists, failures, turnedDown } = data.report;
@@ -493,13 +647,16 @@ const desk = (() => {
   function view(next, caseId) {
     data = next;
     if (unsaved && !items().some((item) => item.id === unsaved.id)) unsaved = null;
-    openId = caseId || firstOpen();
+    openId = caseId || null;
+    sunkId = null;
     claimAt = null; isEditing = false; showsCode = false; isAsking = false;
-    showsNo = data.report.finalists.length < 6 || Boolean(caseId && groupOf(open() ?? {}) === 'no');
+    showsNo = Boolean(caseId && groupOf(open() ?? {}) === 'no');
+    shore = el('section', { className: 'shore fresh', 'aria-label': 'This morning' });
     list = el('aside', { className: 'side list' });
     detail = el('section', { className: 'detail', 'aria-label': 'Open application' });
-    root = el('div', { className: 'desk', 'data-view': caseId ? 'detail' : 'list' }, list, detail);
+    root = el('div', { className: 'desk', 'data-view': open() ? 'detail' : 'shore' }, shore, list, detail);
     draw();
+    setTimeout(() => shore.classList.remove('fresh'), 1400);
     return root;
   }
 
@@ -507,18 +664,25 @@ const desk = (() => {
     const [a, b] = [$('.rows', list)?.scrollTop ?? 0, $('.reading-area', detail)?.scrollTop ?? 0];
     const active = document.activeElement;
     const focused = active?.dataset?.row;
-    const pressed = detail.contains(active) && (active.dataset.keep ?? active.textContent);
-    drawList();
-    drawDetail();
-    $('.rows', list).scrollTop = a;
+    const pressed = root.contains(active) && (active.dataset.keep ?? active.textContent);
+    if (open()) {
+      shore.replaceChildren();
+      drawList();
+      drawDetail();
+    } else {
+      list.replaceChildren();
+      detail.replaceChildren();
+      drawShore();
+    }
+    if ($('.rows', list)) $('.rows', list).scrollTop = a;
     const area = $('.reading-area', detail);
     if (area) area.scrollTop = b;
     if (focused) [...list.querySelectorAll('[data-row]')].find((row) => row.dataset.row === focused)?.focus({ preventScroll: true });
-    if (pressed) [...detail.querySelectorAll('button, a')].find((one) => (one.dataset.keep ?? one.textContent) === pressed)?.focus({ preventScroll: true });
+    if (pressed) [...root.querySelectorAll('button, a')].find((one) => (one.dataset.keep ?? one.textContent) === pressed)?.focus({ preventScroll: true });
   }
 
   /** After a decision, the next application is where the person is. */
-  const land = () => $('h2', detail)?.offsetParent && $('h2', detail).focus({ preventScroll: true });
+  const land = () => (open() ? $('h2', detail) : $('h1', shore))?.focus({ preventScroll: true });
 
   const reveal = () => $('.row[aria-current]', list)?.scrollIntoView({ block: 'nearest' });
 
@@ -535,13 +699,96 @@ const desk = (() => {
       say(`Your edit is not saved yet. ${error.message}`, button('Leave without it', () => { unsaved = null; hush(); choose(id); }));
       return;
     }
+    const before = open() ?? items().find((item) => item.id === id);
+    const isTurning = Boolean(openId) !== Boolean(id);
+    const from = isTurning && logoOf(before)?.getBoundingClientRect();
     openId = id; claimAt = null; isEditing = false; showsCode = false; isAsking = false;
-    root.dataset.view = id ? 'detail' : 'list';
+    if (id && groupOf(open() ?? {}) === 'no') showsNo = true;
+    root.dataset.view = id ? 'detail' : 'shore';
     if (!data.isSample) history.replaceState(null, '', `#/morning/${key()}${id ? `/${encodeURIComponent(id)}` : ''}`);
     draw();
     reveal();
+    if (from) glide(logoOf(before), from);
     const area = $('.reading-area', detail);
     if (area) area.scrollTop = 0;
+  }
+
+  // ----- The shore -----
+
+  const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  const spoken = (count) => NUMBERS[count] ?? String(count);
+  /** Where the logo of a job is right now, on the shore or on its letter. */
+  const logoOf = (item) => item && (open() ? $('.detail-top .logo, .no header .logo', detail) : [...shore.querySelectorAll('[data-logo]')].find((one) => one.dataset.logo === (item.status === 'turned_down' ? siblings(item)[0].id : item.id))?.querySelector('.logo'));
+  /** The logo is the same object in both places, so it travels between them. */
+  function glide(box, from) {
+    const to = box?.getBoundingClientRect();
+    if (!to?.width || !from.width || still.matches) return;
+    box.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 380, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+  }
+
+  function headline() {
+    const [ready, needs, applied] = ['ready', 'needs', 'applied'].map((name) => inGroup(name).length);
+    const { totals, run } = data.report;
+    if (ready || needs) return [ready && `${spoken(ready)} ${ready === 1 ? 'is' : 'are'} ready.`, needs && `${spoken(needs)} ${needs === 1 ? 'needs' : 'need'} you.`].filter(Boolean).join(' ');
+    if (applied) return inGroup('applied').every((item) => item.status === 'sent') ? `Done. You applied to ${plural(applied, 'job')}.` : 'Done. The last ones are leaving.';
+    return totals.jobs ? 'Nothing was good enough last night.' : run.endReason ?? 'No jobs were read.';
+  }
+
+  /** The one reason to care, in a line. */
+  function pitch(item) {
+    if (item.status === 'failed' || (stateOf(item) && !['waiting', 'sending', 'stopped'].includes(stateOf(item)) && item.status !== 'sent')) return `${subOf(item)}.`;
+    if (item.proof?.status === 'fixed') return `We fixed a bug in their code. ${item.proof.impact ?? item.proof.title}`;
+    const reason = item.decision?.reasons?.[0]?.text;
+    return reason ? `${reason.replace(/[.\s]+$/, '')}.` : item.reason;
+  }
+
+  function actions(item) {
+    const state = stateOf(item);
+    const keep = (node, name) => { node.dataset.keep = `${name} ${item.id}`; return node; };
+    if (state === 'waiting') return [el('span', { className: 'going', 'data-going': item.id }, 'Leaving in a moment'), keep(undo(item), 'act')];
+    if (state === 'sending' || item.status === 'sent') return [el('span', { className: 'sent' }, item.status === 'sent' ? [icon(CHECK), subOf(item)] : 'Sending now'), keep(button('Read the letter', () => choose(item.id)), 'read')];
+    const main = data.isSample ? button('Apply', () => say('This is a sample morning. Add your résumé to get your own.', button('Upload résumé', pick)), 'main')
+      : item.status === 'needs_answer' || item.status === 'ready' || [null, 'stopped', 'failed'].includes(state) ? [decisions(item)].flat().filter(Boolean).at(-1) : null;
+    if (main && item.status === 'needs_answer' && askedOf(item).length) main.textContent = 'Answer'; // the headline already says who needs you
+    return [main && keep(main, 'act'), keep(button(item.email ? 'Read the letter' : 'See why', () => choose(item.id).then(land), main ? 'quiet' : 'main'), 'read')];
+  }
+
+  const job = (item) => el('li', { className: 'job', 'data-logo': item.id },
+    logo(item.job.company, 76), el('div', { className: 'job-name' }, el('h2', {}, item.job.company), el('p', { title: item.job.title }, item.job.title)),
+    el('p', { className: 'job-why' }, pitch(item)), item.proof?.status === 'fixed' && counted(item.proof),
+    el('div', { className: 'actions' }, actions(item)));
+
+  function drawShore() {
+    const good = items().filter((item) => groupOf(item) !== 'no');
+    const no = items().filter((item) => item.status === 'turned_down' && siblings(item)[0].id === item.id);
+    const { totals } = data.report;
+    const chosen = no.find((item) => item.id === sunkId) ?? (phone.matches ? null : no.find((item) => (item.reason ?? '').length > 50) ?? no[0]); // a phone keeps the room for the good jobs until one is pressed
+    const at = $('.sunk', shore)?.scrollLeft ?? 0;
+    shore.replaceChildren(...[
+      el('div', { className: 'air' },
+        el('header', { className: 'shore-top' }, el('h1', { tabIndex: -1 }, headline()), el('div', { className: 'shore-date' }, nights('div'), el('p', {}, [`${plural(totals.jobs, 'job')} read`, kindOf()].filter(Boolean).join(', ')))),
+        good.length > 0 ? el('ol', { className: 'stand', 'data-count': Math.min(good.length, 4) }, good.map(job))
+          : el('div', { className: 'nothing' }, el('p', {}, totals.jobs ? 'Vesper would rather send nothing than send a bad one. You can widen the search and try again.' : 'You can start again tonight.'), link('Set up tonight', '#/tonight', 'main'))),
+      no.length > 0 && el('div', { className: 'deep' },
+        el('div', { className: 'deep-top' }, el('h2', {}, `${totals.turnedDown ?? no.length} did not float`), !firstOpen() && good.length > 0 && link('Set up tonight', '#/tonight', 'quiet')),
+        el('div', { className: 'sunk', role: 'group', 'aria-label': 'Companies Vesper turned down' }, no.map((item) => el('button', { type: 'button', 'data-logo': item.id, 'data-keep': `sunk ${item.id}`, 'aria-pressed': String(item === chosen), 'aria-label': item.job.company, title: item.job.company, onclick: () => { sunkId = item.id; draw(); } }, logo(item.job.company, 44)))),
+        chosen && el('p', { className: 'sunk-why', 'aria-live': 'polite' }, el('b', {}, chosen.job.company), el('span', {}, chosen.reason ?? 'It did not match what you asked for.'), button('See the post', () => choose(chosen.id).then(land), 'text-link', { 'data-keep': 'post' })))].filter(Boolean));
+    $('.sunk', shore)?.scrollTo(at, 0);
+    tickGoing();
+  }
+
+  /** The letter leaves the button and flies out over the water. */
+  function flyOff(item, from) {
+    if (!from || still.matches) return;
+    const sheet = el('div', { className: 'flying', 'aria-hidden': 'true' }, el('b', {}, item.email?.subject), (item.email?.body ?? '').slice(0, 420));
+    document.body.append(sheet);
+    const x = from.left + from.width / 2 - 90, y = from.top + from.height / 2 - 116;
+    sheet.animate([
+      { transform: `translate(${x}px, ${y + 30}px) scale(.3)`, opacity: 0 },
+      { transform: `translate(${x}px, ${y - 60}px) rotate(-3deg)`, opacity: 1, offset: 0.32, easing: 'cubic-bezier(.77, 0, .175, 1)' },
+      { transform: `translate(${innerWidth - 60}px, -240px) rotate(16deg) scale(.7)`, opacity: 1 },
+    ], { duration: 1150, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'both' }).finished.then(() => sheet.remove(), () => sheet.remove());
+    setTimeout(() => sea.swell(), 620);
   }
 
   // ----- The list -----
@@ -564,17 +811,17 @@ const desk = (() => {
     logo(item.job.company), el('span', { className: 'row-text' }, el('b', {}, item.job.company), el('span', {}, subOf(item))),
     siblings(item).length > 1 ? el('span', { className: 'more' }, `${siblings(item).length} jobs`) : item.status === 'sent' ? icon(CHECK) : item.proof?.status === 'fixed' && groupOf(item) === 'ready' && el('span', { className: 'fixed' }, 'Bug fixed'));
 
-  function nights() {
+  const kindOf = () => { const { run } = data.report; return data.isSample || /sample/i.test(run.note ?? '') ? 'sample night' : run.practice ? 'practice night' : run.status !== 'finished' ? 'stopped early' : ''; };
+  function nights(tag = 'h1') {
     const { run } = data.report;
     const when = dayOf(run.endedAt ?? run.startedAt ?? Date.now());
-    if (data.runs.length < 2) return el('h1', {}, when);
+    if (data.runs.length < 2) return el(tag, {}, when);
     const menu = el('div', { id: 'nights', popover: 'auto', className: 'menu' }, data.runs.map((one) => el('a', { href: `#/morning/${encodeURIComponent(one.id)}`, 'aria-current': one.id === run.id ? 'true' : null, onclick: () => menu.hidePopover() },
       el('b', {}, dayOf(one.endedAt ?? one.startedAt ?? Date.now())), el('span', {}, isWorking(one) ? 'Running now' : [timeOf(one.endedAt ?? one.startedAt ?? Date.now()), one.practice && 'practice'].filter(Boolean).join(', ')))));
-    return el('h1', {}, el('button', { type: 'button', className: 'night-pick', popoverTargetElement: menu, 'aria-label': `${when}. Choose another night` }, when, icon(DOWN)), menu);
+    return el(tag, {}, el('button', { type: 'button', className: 'night-pick', popoverTargetElement: menu, 'aria-label': `${when}. Choose another night` }, when, icon(DOWN)), menu);
   }
 
   function drawList() {
-    const { run, totals } = data.report;
     const groups = GROUPS.map(([name, title]) => {
       const all = inGroup(name);
       if (!all.length) return null;
@@ -585,10 +832,9 @@ const desk = (() => {
         : el('h2', { className: 'group-title' }, `${title} ${all.length}`);
       return el('section', {}, top, !isClosed && rows.map(row));
     });
-    const kind = data.isSample || /sample/i.test(run.note ?? '') ? 'Sample night' : run.practice ? 'Practice night' : run.status !== 'finished' ? 'Stopped early' : '';
     list.replaceChildren(
-      el('div', { className: 'list-top' }, nights(), el('p', {}, [`${plural(totals.jobs, 'job')} read`, kind].filter(Boolean).join(' · '))),
-      el('div', { className: 'rows', onkeydown: walk }, !firstOpen() && el('div', { className: 'on-phone' }, ending()), groups),
+      el('div', { className: 'list-top' }, el('button', { type: 'button', className: 'to-shore', onclick: () => choose(null).then(land) }, icon(LEFT), 'This morning')),
+      el('div', { className: 'rows', onkeydown: walk }, groups),
       el('div', { className: 'list-foot' }, link('Set up tonight', '#/tonight', 'text-link')));
   }
   function walk(event) {
@@ -606,7 +852,6 @@ const desk = (() => {
 
   function drawDetail() {
     const item = open();
-    if (!item) { detail.replaceChildren(ending()); return; }
     const { job } = item;
     const place = [job.location, job.remote && !/remote/i.test(job.location ?? '') && 'remote'].filter(Boolean).join(', ');
     if (item.status === 'turned_down') { detail.replaceChildren(turnedDown(item)); return; }
@@ -645,18 +890,21 @@ const desk = (() => {
     settle();
   };
 
-  const next = async () => { await choose(firstOpen()); land(); };
+  /** On a letter, the next one opens. On the shore, everything stays where it is. */
+  const next = async () => { if (openId) await choose(firstOpen()); else draw(); land(); };
   /** Undo works from any screen, and brings the person back to that application. */
   const undo = (item, runId = data.report.run.id) => button('Undo', doing(async () => {
-    if (screen === 'morning' && data.report.run.id === runId) { await post(item, 'undo', {}); await choose(item.id); land(); return; }
+    if (screen === 'morning' && data.report.run.id === runId) { await post(item, 'undo', {}); if (openId) await choose(item.id); else draw(); land(); return; }
     await api('POST', `/api/cases/${encodeURIComponent(item.id)}/undo`, { runId, version: item.version });
     drop(item.id);
     go(`#/morning/${encodeURIComponent(runId)}/${encodeURIComponent(item.id)}`);
   }));
-  const apply = (item) => doing(async () => {
+  const apply = (item) => doing(async (event) => {
+    const from = event.currentTarget?.getBoundingClientRect();
     await flush();
     const fresh = items().find((one) => one.id === item.id);
     await post(fresh, 'apply', { acceptProblems: fresh.problems.length > 0 });
+    flyOff(fresh, from);
     countDown(items().find((one) => one.id === item.id));
     await next();
   });
@@ -669,12 +917,23 @@ const desk = (() => {
   /** Each application that is leaving keeps its own line and its own Undo until it goes. */
   function countDown(item) {
     const end = Date.now() + (item.delivery?.waitMs ?? 10_000);
-    const text = () => `Applying to ${item.job.company} in ${Math.max(1, Math.ceil((end - Date.now()) / 1000))}`;
+    ends.set(item.id, end);
+    const left = () => Math.max(1, Math.ceil((end - Date.now()) / 1000));
+    const text = () => `Applying to ${item.job.company} in ${left()}`;
     const line = note(item.id, text(), undo(item));
+    line.classList.add('leaving'); // the shore shows this on the job itself
     const tick = setInterval(() => {
       if (!line.isConnected || Date.now() >= end) { clearInterval(tick); line.remove(); return; }
       line.firstChild.textContent = text();
+      tickGoing();
     }, 250);
+  }
+  const ends = new Map();
+  function tickGoing() {
+    for (const node of shore?.querySelectorAll('[data-going]') ?? []) {
+      const end = ends.get(node.dataset.going);
+      node.textContent = end > Date.now() ? `Leaving in ${Math.ceil((end - Date.now()) / 1000)}` : 'Leaving in a moment';
+    }
   }
 
   /** Follow what is leaving until each one has an answer. */
@@ -770,42 +1029,37 @@ const desk = (() => {
     if (!item || !side) return;
     for (const node of detail.querySelectorAll('.claim')) node.setAttribute('aria-pressed', String(Number(node.dataset.claim) === claimAt));
     const claim = item.claims?.[claimAt];
-    const inside = proofOf(item, claim);
-    side.hidden = !inside;
-    side.parentElement.classList.toggle('alone', !inside);
-    if (!inside) return;
-    side.replaceChildren(inside);
-    if (phone.matches) return;
-    const chosen = $('.claim[aria-pressed="true"]', detail);
-    const pair = side.parentElement;
-    const wanted = chosen ? chosen.getBoundingClientRect().top - pair.getBoundingClientRect().top : 0;
-    const room = Math.max(0, $('.letter', pair).offsetHeight - inside.offsetHeight);
-    inside.style.transform = `translateY(${Math.round(Math.min(wanted, Math.max(room, 0)))}px)`;
+    const quotes = item.proof?.status === 'fixed' ? [] : (item.decision?.reasons ?? []).filter((reason) => reason.quote);
+    const inside = [proofOf(item, claim), quotes.length > 0 && el('div', { className: 'proof-in from-post' }, el('h3', {}, 'From their job post'), quotes.map((reason) => el('figure', {}, el('blockquote', {}, reason.quote), el('figcaption', {}, `${reason.text.replace(/[.\s]+$/, '')}.`))))].filter(Boolean);
+    side.hidden = !inside.length;
+    side.parentElement.classList.toggle('alone', !inside.length);
+    side.replaceChildren(...inside);
   }
-
-  /** A job post line only stands beside a sentence that is about the same thing. */
-  const longWords = (text) => new Set(text.toLowerCase().match(/[a-z][a-z0-9+#.]{3,}/g)?.filter((word) => !/^(with|that|this|have|from|your|their|they|will|work|team|built|build|would|like|software|engineer.*|intern.*)$/.test(word)));
-  const sharesWords = (a, b) => { const words = longWords(b); return [...longWords(a)].some((word) => words.has(word)); };
 
   function proofOf(item, claim) {
     if (claim?.proof || (!claim && item.proof?.status === 'fixed')) return item.proof?.status === 'fixed' ? fix(item) : null;
     if (!claim) return null;
     const known = claim.factIds.map((id) => data.facts.facts.find((fact) => fact.id === id)).filter(Boolean);
     if (!known.length) return null;
-    const post = item.decision?.reasons.find((reason) => reason.quote && reason.factIds?.some((id) => claim.factIds.includes(id)) && sharesWords(reason.quote, `${claim.text} ${known.map(({ text }) => text).join(' ')}`));
     return el('div', { className: 'proof-in' }, known.slice(0, 2).map((fact) => {
       const answer = data.facts.answers.find((one) => one.factId === fact.id);
       return [el('h4', {}, answer ? 'You told Vesper' : 'Your résumé says'), el('p', {}, answer ? [answer.value].flat().join(', ') : quoteOf(fact) ?? fact.text)];
-    }), post && [el('h4', {}, 'Their job post says'), el('p', {}, post.quote)]);
+    }));
+  }
+
+  /** The bug as a picture: how many rows before, how many after. */
+  function counted(proof) {
+    const counts = /(\d+)\D+?.*?(\d+) records/.exec(proof.impact ?? '');
+    if (!counts || Number(counts[2]) > 8) return null;
+    const bars = (count, name) => el('div', { className: `bars ${name}` }, el('div', {}, Array.from({ length: Number(count) }, () => el('i'))), el('span', {}, `${name === 'was' ? 'Their code' : 'Our fix'}: ${count} rows`));
+    return el('div', { className: 'counted' }, bars(counts[2], 'was'), bars(counts[1], 'is'));
   }
 
   function fix(item) {
     const { proof } = item;
-    const counts = /(\d+)\D+?.*?(\d+) records/.exec(proof.impact ?? '');
-    const bars = (count, name) => el('div', { className: `bars ${name}` }, el('div', {}, Array.from({ length: Number(count) }, () => el('i'))), el('span', {}, `${name === 'was' ? 'Before' : 'After'}: ${count} rows`));
     const passed = (proof.checks ?? []).filter((check) => check.ok && ['test_fails_first', 'fix_passes', 'full_suite'].includes(check.name));
     return el('div', { className: 'proof-in' }, el('h4', {}, 'The bug we fixed for them'), el('p', {}, proof.impact ?? proof.title),
-      counts && Number(counts[2]) <= 8 && el('div', { className: 'counted' }, bars(counts[2], 'was'), bars(counts[1], 'is')),
+      counted(proof),
       el('ul', { className: 'checks' }, passed.map((check) => el('li', {}, icon(CHECK), check.detail))),
       button(showsCode ? 'Hide the code' : 'See the code', () => { showsCode = !showsCode; draw(); if (showsCode) $('.code', detail)?.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'instant' : 'smooth' }); }, 'text-link', { 'data-keep': 'code' }));
   }
@@ -869,20 +1123,6 @@ const desk = (() => {
     return saving;
   }
 
-  // ----- Nothing left to decide -----
-
-  function ending() {
-    const all = inGroup('applied');
-    const applied = all.length;
-    const isLeaving = all.some((item) => item.status !== 'sent');
-    const { totals, run } = data.report;
-    const title = applied ? 'That is everyone.' : totals.jobs ? 'Nothing fit this time.' : 'The night ended early.';
-    const text = applied ? `${isLeaving ? `${plural(applied, 'application')} on the way.` : `You applied to ${plural(applied, 'job')}.`} Vesper read ${plural(totals.jobs, 'job')} so you did not have to.`
-      : totals.jobs ? 'Vesper read every job and turned them all down. The reasons are in the list.' : run.endReason ?? 'No jobs were read.';
-    return el('div', { className: 'ending' }, applied > 0 && el('div', { className: 'ending-logos' }, all.slice(0, 6).map((item) => logo(item.job.company, 52))), el('h2', { tabIndex: -1 }, title), el('p', {}, text), el('div', { className: 'actions' }, link('Set up tonight', '#/tonight', 'main')));
-  }
-
-  addEventListener('resize', () => { if (screen === 'morning' || screen === 'start') line(); });
   addEventListener('pagehide', () => { if (unsaved) flush().catch(() => {}); });
   return { view, settle, reveal, land, stop };
 })();

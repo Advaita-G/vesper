@@ -36,7 +36,7 @@ test('the shipped site goes from a PDF to a sent application', async (t) => {
 
   await page.setInputFiles('#resume', { name: 'sample.pdf', mimeType: 'application/pdf', buffer });
   await screen('facts');
-  assert.ok(await page.locator('.paper mark').count(), 'facts point back to the résumé');
+  assert.ok(await page.locator('.sheet canvas + mark').count(), 'facts point back to the real page');
   await click('Yes, use these');
 
   // One question at a time, until the plan.
@@ -67,11 +67,12 @@ test('the shipped site goes from a PDF to a sent application', async (t) => {
   // The night ends and the morning opens by itself. An older night is one press away.
   saveRun(home, 'older', [finalist('Northwind'), turnedDown('Example')], { startedAt: '2026-12-19T03:00:00Z', endedAt: '2026-12-19T10:00:00Z' });
   saveRun(home, runs[0].id, [finalist('Acme')]);
-  const row = (name) => page.locator('.row').filter({ hasText: name });
-  await row('Acme').waitFor();
+  const job = (name) => page.locator('.job').filter({ hasText: name });
+  const read = (name) => job(name).getByRole('button', { name: 'Read the letter' }).click();
+  await job('Acme').waitFor();
   await page.locator('.night-pick').click();
   await page.locator('#nights a[href="#/morning/older"]').click();
-  await row('Northwind').click();
+  await read('Northwind');
   await fits();
 
   // An edit is kept, a skip can be put back, and Apply sends once.
@@ -81,13 +82,14 @@ test('the shipped site goes from a PDF to a sent application', async (t) => {
   await page.locator('.letter h3', { hasText: 'A tide simulation' }).waitFor();
   await click('Skip');
   await page.locator('#undo').getByRole('button', { name: 'Undo' }).click();
+  await read('Northwind');
   await page.locator('.decide').getByRole('button', { name: /^Apply/ }).click();
-  await page.getByText('Applying to Northwind').waitFor();
+  await job('Northwind').getByText(/^Leaving in/).waitFor();
   assert.equal(sent.length, 0, 'nothing leaves while Undo is open');
-  await page.locator('#undo').getByRole('button', { name: 'Undo' }).click();
+  await job('Northwind').getByRole('button', { name: 'Undo' }).click();
   await page.waitForTimeout(1800);
   assert.equal(sent.length, 0, 'Undo stops it');
-  await page.locator('.decide').getByRole('button', { name: /^Apply/ }).click();
+  await job('Northwind').getByRole('button', { name: /^Apply/ }).click();
   await page.getByText('Sent to the test inbox.').waitFor();
   assert.equal(sent.length, 1);
   assert.equal((await site.call('GET', '/api/runs/older/report')).json.finalists[0].status, 'sent');
@@ -96,12 +98,10 @@ test('the shipped site goes from a PDF to a sent application', async (t) => {
   const question = { id: 'q_job_office', text: 'Which office?', kind: 'choice', options: ['London', 'Remote'], required: true };
   saveRun(home, 'blocked', [finalist('Vista', { status: 'needs_answer', check: { problems: [], questions: [question] } })]);
   await page.goto(`${site.url}#/morning/blocked`);
-  await row('Vista').click();
-  await clickLink('Answer 1 question');
+  await clickLink('Answer');
   await click('Remote');
-  await row('Vista').click();
   await click('Looks right');
-  await page.locator('.decide').getByRole('button', { name: /^Apply/ }).waitFor();
+  await job('Vista').getByRole('button', { name: /^Apply/ }).waitFor();
   const result = (await site.call('GET', '/api/runs/blocked/report')).json;
   assert.equal(result.finalists[0].status, 'ready');
   assert.equal(result.finalists[0].approval, null);
@@ -127,6 +127,7 @@ test('an edit survives a lost connection, and two applications each keep their U
   const button = (name) => page.getByRole('button', { name, exact: true });
   const line = (text) => page.locator('.note').filter({ hasText: text });
   await page.goto(`${site.url}#/morning/night`);
+  await page.locator('.job').filter({ hasText: 'Acme' }).getByRole('button', { name: 'Read the letter' }).click();
 
   let isDown = true;
   await page.route('**/draft', (route) => (isDown ? route.abort() : route.continue()));

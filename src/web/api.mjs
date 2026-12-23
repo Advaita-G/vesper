@@ -4,9 +4,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import {
-  chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, rmSync,
-} from 'node:fs';
+import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -266,6 +264,19 @@ async function readResume(ctx, bytes) {
   savePrivate(resumeFile(ctx), { uploadedAt: ctx.now().toISOString(), pages, found: facts.length, dropped: dropped.length, text });
   const notice = await saveFollowUps(ctx, ask);
   return { pages, found: facts.length, added, dropped, notice };
+}
+
+/** The person's own PDF, so the page can show the real résumé next to what Vesper found. */
+function getResumePdf(ctx, { res }) {
+  let bytes;
+  try {
+    bytes = readFileSync(path.join(ctx.home, 'resume.pdf'));
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new ApiError(404, 'not_found', 'No résumé is saved yet.');
+    throw error;
+  }
+  res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': bytes.length });
+  res.end(bytes);
 }
 
 async function postResume(ctx, { body }) {
@@ -812,6 +823,7 @@ const withRun = (handler) => (ctx, { params, body }) => {
 export const ROUTES = [
   { method: 'GET', path: '/api/state', run: getState },
   { method: 'POST', path: '/api/resume', run: postResume, body: 'pdf', limit: MAX_RESUME_BYTES },
+  { method: 'GET', path: '/api/resume', run: getResumePdf, stream: true },
   { method: 'GET', path: '/api/questions', run: getQuestions },
   { method: 'POST', path: '/api/answers', run: postAnswer },
   { method: 'GET', path: '/api/facts', run: getFacts },
