@@ -31,7 +31,9 @@ Tirion also runs inside the product: it makes every code change of the Builder.
 
 ## Regression checks
 
-All 325 Vesper tests passed on the repaired build. A failed form read or fill now leaves an employer link for manual review. A stale thank-you message, an inert button and a blocked form no longer count as delivery. The browser checks use local test servers. No employer received a submission.
+All **323 test cases** in Vesper’s 24 `*.test.mjs` files passed. Running `npm test` reports 325 passes because Node also loads [fixtures.mjs](../test/apply/fixtures.mjs) and [helpers.mjs](../test/web/helpers.mjs) as two standalone files. Neither defines a test case.
+
+A failed form read or fill now leaves an employer link for manual review. A stale thank-you message, an inert button and a blocked form no longer count as delivery. The browser checks use local test servers. No employer received a submission.
 
 ## Other AI tools
 
