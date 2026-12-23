@@ -1,13 +1,13 @@
 # Night 20261223171706-be63a7
 
 - Start: 2026-12-23T17:17:06.727Z
-- End: 2026-12-23T20:52:07.102Z (running)
-- Why it ended: it has not finished
-- Unattended hours: 3.58
+- End: 2026-12-23T23:27:21.357Z (finished)
+- Why it ended: every board was read again and the stop time is near
+- Unattended hours: 6.17
 - Restarts: 0
 - AI calls: 47
 - Job posts: 123 turned down, 4 needs answer, 11 found, 2 ready
-- Signs of life: 43 heartbeats
+- Signs of life: 74 heartbeats
 
 Names, email addresses, phone numbers, home folders and profile text became "[removed]" or "~". Silent gaps of more than 11 minutes do not count as unattended hours.
 
@@ -304,3 +304,21 @@ Names, email addresses, phone numbers, home folders and profile text became "[re
 - `2026-12-23 19:27:28` **wait**: every board was read; waiting before the next look for new posts
 - `2026-12-23 20:27:27` **scout** scan:13:read: done: 140 internships at 70 of 76 companies in 86 s
 - `2026-12-23 20:27:28` **wait**: every board was read; waiting before the next look for new posts
+- `2026-12-23 21:18:33` **recheck** (Semgrep) recheck:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:2: done: still open
+- `2026-12-23 21:18:34` **recheck** (Ramp) recheck:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:2: done: still open
+- `2026-12-23 21:18:34` **recheck** (Ramp) recheck:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:2: done: still open
+- `2026-12-23 21:22:35` **recheck** (Figma) recheck:greenhouse:figma:6143238004:2: done: still open
+- `2026-12-23 21:22:35` **recheck** (Stripe) recheck:greenhouse:stripe:8128745:2: done: still open
+- `2026-12-23 21:22:35` **recheck** (Stripe) recheck:greenhouse:stripe:8332681:2: done: still open
+- `2026-12-23 21:27:21` **scout** scan:14:read: done: 140 internships at 70 of 76 companies in 79 s
+- `2026-12-23 21:27:21` **wait**: every board was read; waiting before the next look for new posts
+- `2026-12-23 22:27:21` **scout** scan:15:read: done: 140 internships at 70 of 76 companies in 79 s
+- `2026-12-23 22:27:21` **wait**: every board was read; waiting before the next look for new posts
+- `2026-12-23 23:19:26` **recheck** (Semgrep) recheck:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:3: done: still open
+- `2026-12-23 23:19:26` **recheck** (Ramp) recheck:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:3: done: still open
+- `2026-12-23 23:19:26` **recheck** (Ramp) recheck:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:3: done: still open
+- `2026-12-23 23:23:27` **recheck** (Figma) recheck:greenhouse:figma:6143238004:3: done: still open
+- `2026-12-23 23:23:27` **recheck** (Stripe) recheck:greenhouse:stripe:8128745:3: done: still open
+- `2026-12-23 23:23:27` **recheck** (Stripe) recheck:greenhouse:stripe:8332681:3: done: still open
+- `2026-12-23 23:27:21` **scout** scan:16:read: done: 140 internships at 70 of 76 companies in 79 s
+- `2026-12-23 23:27:21` **shift**: finished: every board was read again and the stop time is near

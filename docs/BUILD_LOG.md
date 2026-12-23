@@ -27,10 +27,14 @@ Tirion also runs inside the product: it makes every code change of the Builder.
 2. In the [Exa practice](../runs/plug-test/timeline.md), the failing test was locked at 17:03:23 UTC. The [recording](../runs/plug-test/process.json) captured SIGKILL at 17:03:39 UTC. It lists the recorder's command and exit events in Unix milliseconds with local paths replaced. The workflow resumed at 17:03:44 UTC.
 3. [Tirion](../src/builder/tirion.mjs) produced the repair. The [Builder](../src/builder/fix.mjs) verified the result, including a negative control with just the fix removed. Codex recommended it. The missing patch gate still blocked it.
 4. In a separate checkout we resumed the saved proof after review. The [first scan](https://sonarcloud.io/api/qualitygates/project_status?analysisId=fb2ca029-c354-4be0-ae7e-a9627941fe01) exposed a defect in our scanner integration. For Vitest, Vesper now measures coverage inside its sandbox and sends only line and branch counts for patched files. The [second scan](https://sonarcloud.io/api/qualitygates/project_status?analysisId=c8dfa850-2974-4a06-bf0a-5349bb0059ca) passed. The original test, implementation and gate threshold stayed the same.
-5. The [unattended shift](../runs/night-1/timeline.md) runs independently. We left its code and journal untouched. Its form results exposed a different problem. The [morning review](MORNING.md) documents the correction.
+5. The [unattended shift](../runs/night-1/timeline.md) ran independently. We left its code and journal untouched. Its form results exposed a different problem. The [morning review](MORNING.md) documents the correction.
+
+## Regression checks
+
+All 325 Vesper tests passed on the repaired build. A failed form read or fill now leaves an employer link for manual review. A stale thank-you message, an inert button and a blocked form no longer count as delivery. The browser checks use local test servers. No employer received a submission.
 
 ## Other AI tools
 
 - Claude Code helped plan the project, design the site, complete the web server, integrate modules, test and produce the first demonstration. The crew uses Claude for reasoning.
 - Codex reviewed the design and code, supplied independent patch reviews, repaired the coverage and form handling in an isolated copy, and verified the replay, tests, documentation and revised video.
-- The narrated demo uses a synthetic Kokoro voice. The terminal excerpts are drawn from the recorded sessions. The first cut predates the finished Exa replay. An updated cut is in progress.
+- The narrated demo uses a synthetic Kokoro voice. The terminal excerpts are drawn from the recorded sessions. The crash test, real shift, sample profile, earlier trial and later replay have separate labels.

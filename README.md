@@ -9,16 +9,17 @@
 
 **Apply in your sleep.**
 
-Vesper finds internships and drafts applications while you sleep.<br>
-For some jobs, the strongest thing you can show is a tested fix for the company's own code.
+Wake up to a shortlist and drafts you can check.<br>For some jobs, you can include a tested fix for the company’s own code.
 
-[Watch the first demo](https://youtu.be/coWrS2A8PJo) · [Read the morning report](docs/MORNING.md) · [Inspect the run](runs/night-1/timeline.md) · [Try the sample](#try-the-sample)
+[Download the final demo · 2m 33s](https://github.com/Advaita-G/vesper/releases/download/night-shift-2026/Vesper-Night-Shift.mp4) · [Read the morning report](docs/MORNING.md) · [Inspect the run](runs/night-1/timeline.md) · [Try the sample](#try-the-sample)
+
+<sub>MP4 · 75 MB · 0:46 crash · 1:17 SonarQube replay · 1:30 six-hour shift · 2:02 Undo · <a href="https://github.com/Advaita-G/vesper/releases/tag/night-shift-2026">All chapters</a></sub>
 
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Advaita-G_vesper&metric=alert_status)](https://sonarcloud.io/project/overview?id=Advaita-G_vesper)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0a1230)](LICENSE)
 [![Node 22.18 or newer](https://img.shields.io/badge/node-22.18%2B-0a1230)](package.json)
 
-<a href="https://youtu.be/coWrS2A8PJo"><img src="docs/images/night.webp" width="100%" alt="Vesper at work. Jobs float on a dark sea. One that does not fit sinks, with the reason under its name. Semgrep and Ramp stay afloat."></a>
+<a href="https://github.com/Advaita-G/vesper/releases/tag/night-shift-2026"><img src="docs/images/night.webp" width="100%" alt="Vesper at work. Jobs float on a dark sea. One that does not fit sinks, with the reason under its name. Semgrep and Ramp stay afloat."></a>
 
 <sub>Earlier trial with real job boards and a fictional applicant. You decide what leaves your computer.</sub>
 
@@ -26,15 +27,15 @@ For some jobs, the strongest thing you can show is a tested fix for the company'
 
 ## What actually happened
 
-The unattended shift is running. The snapshot below is incomplete. The separate Exa replay is finished.
+**December 23, 09:17:06 to 15:27:21 Pacific.** All five agents ran on Omega. The project used a fictional applicant and public postings.
 
 | Evidence | What to look for |
 |---|---|
-| [Unattended shift](runs/night-1/timeline.md) · [All events](runs/night-1/log.jsonl) | **3h 35m so far**, 43 heartbeats, 3 full board rechecks, no restarts. Of 140 listings, 123 were ruled out. [Two drafts needed a closer look.](docs/MORNING.md) |
+| [Unattended shift](runs/night-1/timeline.md) · [All events](runs/night-1/log.jsonl) | **6h 10m**, 74 heartbeats, 6 hourly rechecks, no restarts. Each recheck reached 70 of 76 companies. Of 140 listings, 123 were ruled out. [Two drafts needed a closer look.](docs/MORNING.md) |
 | [Crash test](runs/plug-test/timeline.md) · [Process exits](runs/plug-test/process.json) | In a separate practice, we killed Vesper during a repair. Omega recovered the locked failing test and retried the interrupted work. |
 | [Exa patch and replay](runs/exa/README.md) | Two companies in a CSV counted as four. Tirion's patch fixed it. 397 unit tests passed. SonarQube rejected the patch until Vesper supplied coverage. **95% of new code covered.** |
 
-No application was submitted to an employer. The unattended shift accepted zero patches. The Exa result came from replaying the saved practice checkpoint separately.
+No application was submitted to an employer. The unattended shift accepted zero patches. The Exa result came from replaying the saved practice checkpoint separately. Check the timing and patch digest offline with `node scripts/check-run.mjs`. [Run the crash test yourself](docs/DEMO.md#repeat-the-crash-test).
 
 ## The bug that survived a crash
 
@@ -44,7 +45,7 @@ A street address inside quotes took three lines. The Exa client counted each lin
 
 The test failed again when we removed the fix. A second reviewer accepted it. Vesper still kept it out of the letter because the patch scanner was disconnected.
 
-When we connected the scanner and replayed the patch, [SonarQube rejected it](https://sonarcloud.io/api/qualitygates/project_status?analysisId=fb2ca029-c354-4be0-ae7e-a9627941fe01). Vesper had left out the coverage report. We repaired the upload, kept the same 80% threshold and [the identical patch passed](https://sonarcloud.io/api/qualitygates/project_status?analysisId=c8dfa850-2974-4a06-bf0a-5349bb0059ca). The only commit was in a local copy. [Reproduce the failure and fix](runs/exa/README.md).
+When we connected the scanner and replayed the patch, [SonarQube rejected it](https://sonarcloud.io/api/qualitygates/project_status?analysisId=fb2ca029-c354-4be0-ae7e-a9627941fe01). Vesper had left out the coverage report. We repaired the upload, kept the same 80% threshold and [the identical patch passed](https://sonarcloud.io/api/qualitygates/project_status?analysisId=c8dfa850-2974-4a06-bf0a-5349bb0059ca). The Exa commit stayed in a local copy. [Reproduce the failure and fix](runs/exa/README.md).
 
 ## Five agents on Omega
 
@@ -81,6 +82,6 @@ Open the printed address and select **Look around a sample morning**. The [demo 
 
 [Tirion](https://github.com/tirioncode/tirion) built the core modules. We used it to address 25 findings from the first [SonarQube scan of Vesper](https://sonarcloud.io/project/overview?id=Advaita-G_vesper). That project checks Vesper's main branch. The [second project](https://sonarcloud.io/project/overview?id=advaita-g_vesper-fixes) checks proposed repairs separately.
 
-Claude Code helped with planning, the site, integration, tests and the demo. Codex reviewed fixes, repaired coverage reporting and application handling, reproduced the Exa result, and helped prepare the evidence and revised video. [Build log and session IDs](docs/BUILD_LOG.md) · [Limits](docs/STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Spec](docs/SPEC.md)
+Claude Code helped with planning, the site, integration, tests and the demo. Codex reviewed fixes, repaired coverage reporting and application handling, reproduced the Exa result, and helped prepare the evidence and video. [Build log and session IDs](docs/BUILD_LOG.md) · [Limits](docs/STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Spec](docs/SPEC.md)
 
-Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · [MIT license](LICENSE)
+[Earlier demo on YouTube](https://youtu.be/coWrS2A8PJo) · Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · [MIT license](LICENSE)

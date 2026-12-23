@@ -1,10 +1,8 @@
-# Interim review
+# Two drafts looked ready. Both needed us.
 
-The shift is still running.
+**December 23, 2026** · 6h 10m unattended · 140 internships · 0 sent
 
-## Two drafts looked ready. Both needed us.
-
-**December 23, 2026** · 3h 35m so far unattended · 140 internships · 0 sent
+[Download the final demo (2m 33s, 75 MB)](https://github.com/Advaita-G/vesper/releases/download/night-shift-2026/Vesper-Night-Shift.mp4) · [Six-hour timeline](../runs/night-1/timeline.md) · [Exa repair replay](../runs/exa/README.md)
 
 Start with Stripe's **Software Engineer, Intern (Summer)**. The role lists San Francisco and accepts computer science students. Read the draft, then check the application yourself. Put the Product Design internship second. The degree fits, but the posting also asks for product design experience.
 
@@ -33,4 +31,4 @@ The Builder accepted **zero fixes** on this shift. Figma's test failed without i
 
 ## Check the clock
 
-This in-progress snapshot runs from 17:17:06 to 20:52:07 UTC. It made 47 AI calls. After the initial search, the agents spent most of the interval waiting for new listings, rereading boards and checking whether the shortlisted roles were still open. 43 heartbeats appear in the [full log](../runs/night-1/log.jsonl). The longest gap between events was 301 seconds. [Readable timeline](../runs/night-1/timeline.md) · [Check it locally](DEMO.md#read-the-evidence)
+The shift ran from 17:17:06 to 23:27:21 UTC. It made 47 AI calls. After the initial search, the agents spent most of the interval waiting for new listings, rereading boards and checking whether the shortlisted roles were still open. 74 heartbeats appear in the [full log](../runs/night-1/log.jsonl). The longest gap between events was just over five minutes. [Readable timeline](../runs/night-1/timeline.md) · [Check it locally](DEMO.md#read-the-evidence)

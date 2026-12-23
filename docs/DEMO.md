@@ -2,7 +2,13 @@
 
 ## Read the evidence
 
-The [unattended shift](../runs/night-1/timeline.md) is still running. Read the separate [crash test](../runs/plug-test/process.json) and [Exa replay](../runs/exa/README.md) to check the test and gate results.
+From the root of the repository, with Node.js 22.18 or later, run this offline check.
+
+```sh
+node scripts/check-run.mjs
+```
+
+It reads the [shift](../runs/night-1/log.jsonl), [separate crash test](../runs/plug-test/process.json) and [Exa replay](../runs/exa/README.md). It checks the unrounded interval, gaps, later scans, checkpoint order and patch digest. A local consistency check cannot certify who was at the keyboard. The dated SonarQube results in the replay come from the public service.
 
 ## Open the sample
 
@@ -15,12 +21,23 @@ VESPER_HOME="$(mktemp -d)" npm start
 
 Open the local address it prints. Choose **Look around a sample morning**, then Exa, **Read the letter**, **See the code**. Switch to Semgrep and select an underlined claim to see its source. These are examples. The actual shift is in the [morning report](MORNING.md).
 
-For a safe demonstration of Apply, Undo and crash recovery, run the tests in a separate terminal inside the repo. They use test data, local servers and simulated external services. The restart tests really kill child processes they start.
+## Repeat the crash test
+
+After `npm ci`, run this from the repository root. The [test](../test/night/shift.test.mjs) kills its own child process during three different steps. It also leaves a partial line in the journal to simulate an interrupted write. Each restart must finish once, repeat only the interrupted step and preserve the call count. The processes and Omega checkpoints are real. The model and employer responses are fixtures.
+
+```sh
+node --test --test-name-pattern SIGKILL test/night/shift.test.mjs
+```
+
+Expect four passes. Three cover the Tirion repair, Writer and Checker. The fourth checks that Vesper refuses duplicate starts and invalid resumes. Compare the result with the [recorded Exa interruption](../runs/plug-test/timeline.md).
+
+## Try Apply and Undo safely
+
+These tests use local servers, a test inbox and simulated external services.
 
 ```sh
 npx playwright install chromium
 node --test test/web/website.test.mjs test/web/apply.test.mjs
-node --test --test-name-pattern SIGKILL test/night/shift.test.mjs
 ```
 
 **Do not press Apply on a live listing for a demonstration.** Approval can send a real application after ten seconds. An unrecognized form or human check needs a person. A local app still uses external AI services when you give it a profile and start work.
