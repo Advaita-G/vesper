@@ -170,11 +170,15 @@ describe('makeScan', () => {
     const run = async (command, args, options) => {
       if (command === 'git') return { code: 0, stdout: execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), stderr: '' };
       const seen = readdirSync(options.cwd, { recursive: true }).filter((name) => /\.\w+$/.test(name)).sort();
-      uploads.push({ args, seen, a: readFileSync(path.join(options.cwd, 'src/a.js'), 'utf8'), token: options.env.SONAR_TOKEN });
+      const report = args.find((arg) => arg.startsWith('-Dsonar.javascript.lcov.reportPaths='));
+      const coverage = report && readFileSync(report.split('=')[1], 'utf8');
+      uploads.push({ args, coverage, seen, a: readFileSync(path.join(options.cwd, 'src/a.js'), 'utf8'), token: options.env.SONAR_TOKEN });
       return { code: 1, stdout: 'QUALITY GATE STATUS: FAILED', stderr: '' };
     };
     const safeRun = (...call) => run(...call).catch(() => ({ code: 128, stdout: '', stderr: '' })); // a new file has no old version
-    assert.deepEqual(await makeScan({ sonar, token: 't', run: safeRun })({ ...makeRepo(), files, timeoutMs: 1000 }), {});
+    const lcov = 'SF:src/a.js\nDA:1,2\nend_of_record\n';
+    assert.deepEqual(await makeScan({ sonar, token: 't', run: safeRun })({ ...makeRepo(), files, lcov, timeoutMs: 1000 }), {});
+    assert.deepEqual(uploads.map((u) => u.coverage), [undefined, lcov]);
     assert.deepEqual(uploads.map(({ a, seen, token }) => [a, seen, token]), [['old\n', ['src/a.js'], 't'], ['new\n', files, 't']]);
     assert.ok(uploads.every(({ args }) => !args.some((arg) => arg.includes('sonar.branch.name'))), 'no side branch: the free plan refuses it');
     const versions = uploads.map(({ args }) => args.find((arg) => arg.startsWith('-Dsonar.projectVersion=')));

@@ -1,0 +1,33 @@
+[
+  {
+    "t": 1798045308167,
+    "kind": "command",
+    "text": "node src/night/shift.mjs --config <config> --run <run> --practice"
+  },
+  {
+    "t": 1798045419181,
+    "kind": "command",
+    "text": "kill -9 83214"
+  },
+  {
+    "t": 1798045419394,
+    "kind": "exit",
+    "text": {
+      "c": null,
+      "s": "SIGKILL"
+    }
+  },
+  {
+    "t": 1798045423424,
+    "kind": "command",
+    "text": "node src/night/shift.mjs --config <config> --run <run> --practice --resume"
+  },
+  {
+    "t": 1798045742522,
+    "kind": "exit",
+    "text": {
+      "c": 0,
+      "s": null
+    }
+  }
+]

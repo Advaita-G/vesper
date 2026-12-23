@@ -225,7 +225,7 @@ async function copyVersion({ dir, commit, files, target, run }) {
  * project, the gate then judges exactly what the fix changed. The project must be used for nothing else.
  */
 export function makeScan({ sonar, token, run = runProcess }) {
-  const upload = async ({ target, working, version, timeoutMs }) => {
+  const upload = async ({ target, working, version, report, timeoutMs }) => {
     const settings = {
       'project.settings': '/dev/null',
       'sonar.projectKey': sonar.projectKey,
@@ -233,6 +233,7 @@ export function makeScan({ sonar, token, run = runProcess }) {
       'sonar.host.url': sonar.baseUrl,
       'sonar.projectBaseDir': target,
       'sonar.sources': '.',
+      ...(report ? { 'sonar.javascript.lcov.reportPaths': report } : {}),
       'sonar.projectVersion': version,
       'sonar.scm.disabled': 'true', // the change is what differs from the upload before
       'sonar.working.directory': working,
@@ -243,7 +244,7 @@ export function makeScan({ sonar, token, run = runProcess }) {
     // Exit code 1 with a gate status means "analysed and refused". waitForGate then reads the findings.
     if (reply.code !== 0 && !`${reply.stdout}${reply.stderr}`.includes('QUALITY GATE STATUS')) throw new Error(reply.stderr.trim().slice(-300) || 'it did not finish');
   };
-  return async ({ dir, commit, files, timeoutMs }) => {
+  return async ({ dir, commit, files, lcov, timeoutMs }) => {
     const root = mkdtempSync(path.join(tmpdir(), 'vesper-sonar-'));
     const id = randomBytes(4).toString('hex');
     try {
@@ -251,7 +252,9 @@ export function makeScan({ sonar, token, run = runProcess }) {
         const target = path.join(root, name);
         mkdirSync(target);
         await copyVersion({ dir, commit: from, files, target, run });
-        await upload({ target, working: path.join(root, `${name}-work`), version: `${id}-${name}`, timeoutMs });
+        const report = name === 'after' && lcov ? path.join(root, 'lcov.info') : null;
+        if (report) writeFileSync(report, lcov);
+        await upload({ target, report, working: path.join(root, `${name}-work`), version: `${id}-${name}`, timeoutMs });
       }
       return {};
     } catch (error) {
@@ -295,7 +298,11 @@ const defaultDeps = (config) => ({
   proveBug,
   builder: {},
   stopLeftovers,
-  readForm: (job) => withPage(job.applyUrl || job.url, readForm),
+  readForm: (job) => withPage(job.applyUrl || job.url, async (page) => {
+    const fields = await readForm(page);
+    if (!fields.length) throw new Error('no application fields found');
+    return fields;
+  }),
   fillForm: ({ job, ...options }) => withPage(job.applyUrl || job.url, (page) => fillForm({ page, ...options })),
   sleep,
   heartbeatMs: HEARTBEAT_MS,
@@ -805,6 +812,10 @@ class Night {
     const { job, draft, check, form: before } = this.store.getCase(caseId);
     const plan = planFill({ fields: before.fields, facts: this.profile.facts, draft, job });
     const form = { ...before, ...plan, ...await this.tryFill({ caseId, job, plan, fields: before.fields }) };
+    if (form.problem && !draft.email.to) {
+      this.settle(caseId, { form, status: 'failed', reason: form.problem });
+      return { decision: `failed: ${form.problem}` };
+    }
     const isWaiting = !check.ok || plan.questions.length > 0;
     const problem = check.ok ? 'An answer from you is needed first.' : 'The check still found problems. Read them before you decide.';
     // The plan asks about every required field nothing answers, so the questions of the check are in it already.
@@ -821,7 +832,7 @@ class Night {
       const { skipped, left, humanCheck, submitAttempts } = result;
       return { filled: plan.filled.filter(({ field }) => result.filled.includes(field)), skipped, left, humanCheck, submitAttempts, screenshotPath };
     } catch (error) {
-      return { problem: `The form could not be filled: ${error.message}` }; // the planned answers are still in the report
+      return { filled: [], problem: `The form could not be filled: ${error.message}` };
     }
   }
 

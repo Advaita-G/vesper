@@ -101,6 +101,43 @@ describe('proveBug', () => {
     assert.equal(existsSync(`${dir}-without-fix`), false);
   });
 
+  it('measures a saved Vitest patch before Sonar and refuses stale or missing results', async () => {
+    const original = setup();
+    await proveBug(original.options);
+    put(original.dir, '.git/info/exclude', 'node_modules/\n');
+    const saved = original.steps.find(({ step }) => step === 'review').state;
+    saved.done.baseline.testCommand.runner = { name: 'vitest', flags: ['--config', 'unit.config.ts'] };
+    for (const fails of [true, false]) {
+      const { deps } = original.options;
+      deps.sonarConfig = { projectKey: 'test' };
+      const report = 'SF:src/add.mjs\nDA:2,1\nend_of_record\n';
+      let measured = false;
+      let checked = false;
+      deps.run = async (cmd, args, opts) => {
+        if (cmd === '/usr/bin/env') {
+          assert.equal(opts.network, false);
+          assert.ok(args.includes('unit.config.ts') && args.includes('--coverage.reporter=lcovonly'));
+          measured = true;
+          const folder = args.find((arg) => arg.startsWith('--coverage.reportsDirectory=')).split('=')[1];
+          put(opts.cwd, folder + '/lcov.info', fails ? '' : report + 'SF:other.js\nDA:2,0\nend_of_record\n');
+          return { code: 0, stdout: '', stderr: '' };
+        }
+        return run(cmd, args, opts);
+      };
+      deps.sonar = async ({ lcov }) => {
+        assert.equal(lcov, report);
+        checked = true;
+        return { ok: true, status: 'OK' };
+      };
+      put(original.dir, 'node_modules/@vitest/coverage-v8/package.json', '{}');
+      put(original.dir, 'coverage/lcov.info', report);
+      const result = await proveBug({ ...original.options, saved });
+      assert.ok(measured);
+      assert.equal(checked, !fails);
+      assert.equal(result.status, fails ? 'none' : 'fixed', result.reason);
+    }
+  });
+
   it('finds the test from git when Tirion gives no JSON and already committed it', async () => {
     const silent = async (dir) => {
       writesTest(dir);

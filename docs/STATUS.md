@@ -1,34 +1,21 @@
-# What works today
+# What we verified
 
-Checked on Dec 23, 2026.
+The unattended run is still in progress.
 
-## Checked with real services
+December 23, 2026. All applicant profiles used in these demonstrations were fictional. No real application, email, pull request or upstream merge was made.
 
-A trial with a made-up student, real job boards, real Claude and real Tirion. Nothing was sent.
+| Run | Result | Limit |
+|---|---|---|
+| [Unattended shift](../runs/night-1/timeline.md) | 3h 35m so far, 140 real listings, 47 AI calls and 43 heartbeats. No restart. | The [morning review](MORNING.md) caught two false ready labels. Four other drafts needed answers. No fix qualified on this run. |
+| [Crash practice](../runs/plug-test/timeline.md) | We killed the process during Tirion's Exa repair. Omega resumed the unfinished step with the failing test already locked. | The patch scanner was unconfigured. Vesper refused to credit the repair. |
+| [Saved patch replay](../runs/exa/README.md) | The exact Exa diff passed 397 unit tests and type checking. With coverage supplied, SonarQube passed the changed file at 95% new coverage. | We started this replay manually after review. The local result changed neither original journal. |
+| [Main project](https://sonarcloud.io/project/overview?id=Advaita-G_vesper) | Revision `13d83f9` passed with zero open issues after the original 25 findings. | The live badge follows the latest push. Each new revision needs its own analysis. |
+| [Form checks](../test/web/apply.test.mjs) | Two real Stripe pages checked read-only after the fix. Local tests exercise form submission, Undo, human checks, uncertain responses and restarts. | No live employer delivery or real SMTP delivery tested. |
 
-- Scout and Picker read every company on the list and judged 141 internships. 123 were turned down.
-- Letters for Ramp, Semgrep and Exa were written, passed the Checker, and were filled into the real forms without submitting.
-- In `exa-labs/exa-js`, Tirion wrote a failing test and a fix for a wrong record count in CSV imports. The project's own tests passed, the test failed again without the fix, and Codex would merge it.
-- That run was killed in the middle of the bug fix and started again with `--resume`. It went on from its checkpoint.
-- The plug test was recorded again on Dec 23. The program was stopped with `kill -9` while Tirion wrote the fix, then started with `--resume`. The bug, the failing test and the locked test were not done twice. The fix passed Exa's full test suite. The log is in [`runs/plug-test`](../runs/plug-test/timeline.md).
-- At the end of that run Vesper did not count the fix, because the project for the night's fixes was not connected. That is the rule working: no pass, no claim.
-- SonarQube Cloud checks this repo. The first scan found 25 issues. Tirion fixed them, and the quality gate passes on `main` with 0 open issues.
-- A real form from Semgrep had a question made to catch bots. Vesper left it open and asked the person.
-- A resume PDF was uploaded in the browser and its facts were read.
+## Limits that matter
 
-## Checked with automatic tests only
-
-- Pressing Apply on a real company form, and sending real email.
-- The SonarQube step. It uploads the old files, then the fixed ones, to the main branch of a separate project, because the free plan reads only the main branch.
-- The hourly look for new posts after every board was read.
-
-## Not done yet
-
-- The second SonarQube Cloud project, for the night's fixes. Until it is connected, Vesper counts no fix.
-- The unattended night of 6 hours or more. A real one started on Dec 23 at 9:17 AM Pacific and has its stop time at 3:45 PM, which is after submissions close. [`runs/night-1`](../runs/night-1/timeline.md) holds the log so far. The full log replaces it when the night ends.
-
-## Known limits
-
-- The Builder skips projects without a lockfile or with a test runner it does not know.
-- Many forms ask for things only the person can answer, so those applications wait for an answer.
-- Vesper does not pass human checks. It opens the filled form instead.
+- The Builder currently needs macOS. Unsupported runners, missing lockfiles and installation errors can leave a good draft without a patch. Automatic coverage collection for patch scans currently supports Vitest.
+- One Builder at a time should use a given patch project. Two scans compare successive versions of the same files on its main branch.
+- A plan limit stopped a separate fresh practice from producing the Exa result. The replay reused the existing work instead of asking a model to rediscover the bug.
+- Job sites change. Check the destination, the actual employer form and every claim before approving. If Vesper cannot identify a single application button, finish manually. Avoid directing the app to a real submission during a demo.
+- The long run was scheduled for daytime Pacific hours. Its [timestamps](../runs/night-1/log.jsonl) are UTC. The log includes time waiting between scans.

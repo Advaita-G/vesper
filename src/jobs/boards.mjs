@@ -164,6 +164,11 @@ const isWebUrl = (value) => typeof value === 'string' && URL.canParse(value) && 
 function toJob(raw, { company, board, seenAt }) {
   const fields = BOARDS[board].read(raw);
   if (!fields.id || !isWebUrl(fields.url)) throw new Error(`the listing "${BOARDS[board].title(raw)}" has no usable id or link`);
+  // A custom Greenhouse listing may have only a newsletter form. Keep the listing as the job link.
+  if (board === 'greenhouse' && new URL(fields.url).searchParams.get('gh_jid') === String(fields.id)) {
+    const params = new URLSearchParams({ for: company.slug, token: fields.id });
+    fields.applyUrl = `https://job-boards.greenhouse.io/embed/job_app?${params}`;
+  }
   return {
     id: `${board}:${company.slug}:${fields.id}`,
     company: company.name,

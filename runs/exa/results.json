@@ -1,0 +1,183 @@
+{
+  "repo": "exa-labs/exa-js",
+  "commit": "143047378436786b48fe9e11cd587cc258562d69",
+  "testFile": "test/unit/websets.imports-csv-count.test.ts",
+  "title": "websets.imports.create(params, csv) sends an inflated record count when a quoted CSV field contains a line break",
+  "impact": "A CSV with a multi-line cell, such as an address or description, has the wrong count sent to the API: in the test, 2 companies are declared as 4 records. The CSV bytes are uploaded unchanged. The server's reaction to the mismatch was not tested.",
+  "checks": [
+    {
+      "name": "baseline",
+      "ok": true,
+      "detail": "the tests pass before any change"
+    },
+    {
+      "name": "test_fails_first",
+      "ok": true,
+      "detail": "1 failed on an assertion, 4 passed"
+    },
+    {
+      "name": "fix_passes",
+      "ok": true,
+      "detail": "5 passed"
+    },
+    {
+      "name": "full_suite",
+      "ok": true,
+      "detail": "all unit tests pass"
+    },
+    {
+      "name": "fails_without_fix",
+      "ok": true,
+      "detail": "1 failed again without the fix"
+    },
+    {
+      "name": "review",
+      "ok": true,
+      "detail": "codex would merge it"
+    },
+    {
+      "name": "sonar",
+      "ok": true,
+      "detail": "quality gate OK"
+    }
+  ],
+  "status": "fixed",
+  "sha256": "6a80faef569e14e0a4273053599139957860397e926f0a7cd3ceba01231b98a5",
+  "analyses": [
+    {
+      "id": "fb2ca029-c354-4be0-ae7e-a9627941fe01",
+      "scannerFinished": "2026-12-23T19:59:27.768Z",
+      "version": "6d89fe35-after",
+      "url": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=fb2ca029-c354-4be0-ae7e-a9627941fe01",
+      "projectStatus": {
+        "status": "ERROR",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "ERROR",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "periods": [
+          {
+            "index": 1,
+            "mode": "previous_version",
+            "date": "2026-12-23T19:58:44+0000"
+          }
+        ],
+        "ignoredConditions": false
+      }
+    },
+    {
+      "id": "c8dfa850-2974-4a06-bf0a-5349bb0059ca",
+      "scannerFinished": "2026-12-23T20:06:19.954Z",
+      "version": "bf6e7158-after",
+      "url": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=c8dfa850-2974-4a06-bf0a-5349bb0059ca",
+      "projectStatus": {
+        "status": "OK",
+        "conditions": [
+          {
+            "status": "OK",
+            "metricKey": "new_reliability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_maintainability_rating",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "1",
+            "actualValue": "1"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_coverage",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "80",
+            "actualValue": "95.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_duplicated_lines_density",
+            "comparator": "GT",
+            "periodIndex": 1,
+            "errorThreshold": "3",
+            "actualValue": "0.0"
+          },
+          {
+            "status": "OK",
+            "metricKey": "new_security_hotspots_reviewed",
+            "comparator": "LT",
+            "periodIndex": 1,
+            "errorThreshold": "100",
+            "actualValue": "100.0"
+          }
+        ],
+        "periods": [
+          {
+            "index": 1,
+            "mode": "previous_version",
+            "date": "2026-12-23T20:05:38+0000",
+            "parameter": "bf6e7158-before"
+          }
+        ],
+        "ignoredConditions": false
+      }
+    }
+  ]
+}

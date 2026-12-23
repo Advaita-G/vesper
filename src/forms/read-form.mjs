@@ -42,6 +42,7 @@ function collectControls() {
     return isOnPage && box.width > 1 && box.height > 1 && node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   };
   const isUsable = (control) => {
+    if (control.closest('footer, [role="contentinfo"]')) return false;
     if (SKIPPED.has(control.type) || control.matches(':disabled, [readonly]')) return false;
     if (control.type === 'file') return true;
     if (isShown(control) && !control.closest('[aria-hidden="true"]')) return true;

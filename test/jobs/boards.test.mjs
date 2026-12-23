@@ -24,6 +24,16 @@ function setup(replies) {
 }
 
 describe('scoutJobs', () => {
+  it('keeps a custom Greenhouse job link but opens the matching embedded application', async () => {
+    const url = 'https://example.org/jobs?gh_jid=8128745';
+    const post = { title: 'Software Engineer Intern', absolute_url: url };
+    const { options } = setup({ coast: { jobs: [{ ...post, id: 8128745 }, { ...post, id: 2 }] } });
+    const { jobs } = await scoutJobs({ companies: [company('coast', 'greenhouse')], ...options });
+    assert.equal(jobs[0].url, url);
+    assert.equal(jobs[0].applyUrl, 'https://job-boards.greenhouse.io/embed/job_app?for=coast&token=8128745');
+    assert.equal(jobs[1].applyUrl, url);
+  });
+
   it('reads all three boards into the Job shape', async () => {
     const { options } = setup({
       exa: { jobs: [ashbyJob('1', 'Software Engineer Intern', { secondaryLocations: [{ location: 'Remote, US' }] }), ashbyJob('2', 'Engineer'), ashbyJob('3', 'Hidden Intern', { isListed: false })] },

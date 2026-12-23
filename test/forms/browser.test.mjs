@@ -81,6 +81,16 @@ describe('forms in a browser', { skip }, () => {
   });
   afterEach(() => page.close());
 
+  it('ignores footer signup fields even when a saved answer matches', async () => {
+    await page.setContent(`<footer><form><input name="email" type="email" placeholder="Enter work email">
+      <button>Subscribe</button></form></footer>`);
+    assert.deepEqual(await readForm(page), []);
+    const plan = { filled: [entry('email', 'Enter work email', 'email', 'ada@moss.example')] };
+    const result = await fillForm({ page, plan });
+    assert.equal(result.skipped.length, 1);
+    assert.equal(await page.locator('input').inputValue(), '');
+  });
+
   it('reads the real labels, types, options and required marks', async () => {
     const fields = await readForm(page);
     const byName = Object.fromEntries(fields.map(({ field, ...rest }) => [field, rest]));

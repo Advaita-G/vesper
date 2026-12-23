@@ -1,0 +1,123 @@
+diff --git a/src/websets/imports.ts b/src/websets/imports.ts
+index a0a86bb..5abe5e2 100644
+--- a/src/websets/imports.ts
++++ b/src/websets/imports.ts
+@@ -66,6 +66,41 @@ export interface CreateImportWithCsvParameters {
+  */
+ export type CsvDataInput = string | Uint8Array;
+ 
++/**
++ * Count the records in CSV text, header included, skipping blank lines. A line
++ * break inside a quoted field is part of the field and does not end the record.
++ */
++function countCsvRecords(text: string): number {
++  let records = 0;
++  let quoted = false;
++  let fieldStart = true;
++  let blank = true;
++
++  // Skip a byte order mark, which would hide a quote that opens the header.
++  for (let i = text.startsWith("\uFEFF") ? 1 : 0; i < text.length; i++) {
++    const char = text[i];
++    if (quoted) {
++      if (char !== '"') continue;
++      if (text[i + 1] === '"') {
++        i++; // Escaped quote
++      } else {
++        quoted = false;
++      }
++    } else if (char === "\n" || char === "\r") {
++      if (!blank) records++;
++      blank = true;
++      fieldStart = true;
++    } else {
++      // A quote elsewhere in a field, as in `5" pipe`, is literal.
++      quoted = fieldStart && char === '"';
++      fieldStart = char === ",";
++      blank = blank && char.trim() === "";
++    }
++  }
++
++  return blank ? records : records + 1;
++}
++
+ /**
+  * Client for managing Imports
+  */
+@@ -132,8 +167,7 @@ export class ImportsClient extends WebsetsBaseClient {
+     const sizeInBytes = csvBytes.byteLength;
+     const sizeInMB = Math.max(1, Math.ceil(sizeInBytes / (1024 * 1024)));
+ 
+-    const lines = csvText.split("\n").filter((line) => line.trim().length > 0);
+-    const recordCount = Math.max(0, lines.length - 1); // Subtract 1 for header
++    const recordCount = Math.max(0, countCsvRecords(csvText) - 1); // Subtract 1 for header
+ 
+     if (sizeInMB > 50) {
+       throw new ExaError(
+diff --git a/test/unit/websets.imports-csv-count.test.ts b/test/unit/websets.imports-csv-count.test.ts
+new file mode 100644
+index 0000000..2c27d48
+--- /dev/null
++++ b/test/unit/websets.imports-csv-count.test.ts
+@@ -0,0 +1,61 @@
++import { describe, expect, it } from "vitest";
++import { ExaError } from "../../src";
++import { scriptedExa } from "./helpers";
++
++const params = { title: "Companies", entity: { type: "company" as const } };
++
++/** Imports `csv` and returns the `count` the create request declared. */
++async function declaredCount(csv: string): Promise<unknown> {
++  const { exa, sent } = scriptedExa([
++    { id: "import_123456", uploadUrl: "https://uploads.example/import_123456" },
++    new Response(null, { status: 200 }),
++  ]);
++
++  await exa.websets.imports.create(params, csv);
++
++  expect(sent).toMatchObject([
++    { method: "POST", path: "/websets/v0/imports" },
++    { method: "PUT", path: "/import_123456" },
++  ]);
++  return (sent[0].body as { count?: unknown }).count;
++}
++
++describe("Websets Imports CSV record count", () => {
++  it("counts one record per row", async () => {
++    const csv =
++      "name,url\nAcme,https://acme.example\nGlobex,https://globex.example\n";
++
++    expect(await declaredCount(csv)).toBe(2);
++  });
++
++  it("ignores CRLF line endings and blank lines between rows", async () => {
++    const csv =
++      "name,url\r\nAcme,https://acme.example\r\n\r\nGlobex,https://globex.example\r\n";
++
++    expect(await declaredCount(csv)).toBe(2);
++  });
++
++  it("counts a row with quoted commas and escaped quotes once", async () => {
++    const csv = 'name,url\n"Acme, ""The"" Company",https://acme.example\n';
++
++    expect(await declaredCount(csv)).toBe(1);
++  });
++
++  it("counts a row whose quoted field spans several lines once", async () => {
++    const csv =
++      "name,url,address\n" +
++      'Acme,https://acme.example,"1 Main St\nSuite 200\nSpringfield"\n' +
++      'Globex,https://globex.example,"2 High St"\n';
++
++    expect(await declaredCount(csv)).toBe(2);
++  });
++
++  it("rejects a CSV that has only a header", async () => {
++    const { exa, sent } = scriptedExa([]);
++
++    await expect(
++      exa.websets.imports.create(params, "name,url\n")
++    ).rejects.toBeInstanceOf(ExaError);
++    expect(sent).toHaveLength(0);
++  });
++});

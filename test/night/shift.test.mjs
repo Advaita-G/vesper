@@ -36,6 +36,23 @@ async function night({ config = {}, before = () => {}, ...world }) {
 }
 
 describe('a full night', () => {
+  it('keeps broken forms out of the approval queue and preserves a separate email route', async () => {
+    const noEmail = { description: 'You will work on our JavaScript ingestion pipeline. You must be a student.' };
+    const run = await night({
+      world: [plain('Lumen', noEmail), plain('Coast', noEmail), plain('Mail')],
+      fields: (job) => {
+        if (job.company === 'Lumen') throw new Error('no application fields');
+        return [{ field: 'email', label: 'Email', type: 'email', required: true, options: [] }];
+      },
+      fillForm: async () => { throw new Error('form changed'); },
+    });
+    assert.deepEqual(run.statuses, { Lumen: 'failed', Coast: 'failed', Mail: 'ready' });
+    assert.match(run.caseOf('Lumen').reason, /no application fields/);
+    assert.match(run.caseOf('Coast').reason, /form changed/);
+    assert.deepEqual(run.caseOf('Coast').form.filled, []);
+    assert.deepEqual(run.caseOf('Mail').form.filled, []);
+  });
+
   it('takes every company to an end and says why it stopped', async () => {
     const senior = 'You will work on our JavaScript ingestion pipeline. You must be a PhD student.';
     const run = await night({

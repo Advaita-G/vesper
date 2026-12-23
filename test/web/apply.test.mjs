@@ -101,6 +101,9 @@ test('a real form on this computer is filled and submitted once', async (t) => {
   const page = (extra = '') => `<form method="post" action="/done"><label>Full name <input name="full_name" required></label>${extra}<button>Submit application</button></form>`;
   const server = createServer((req, res) => {
     res.setHeader('content-type', 'text/html');
+    if (req.url === '/invalid') return res.end('Thanks for your interest.' + page('<input name="new" required>'));
+    if (req.url === '/stale') return res.end('Thank you for applying.' + page().replace('<button>', '<button type="button">'));
+    if (req.url === '/news') return res.end('<form method="post" action="/done"><label>Full name <input name="full_name"></label><button>Subscribe</button></form><button>Apply now</button>');
     if (req.method !== 'POST') return res.end(page(req.url === '/human' ? '<div class="g-recaptcha"></div>' : ''));
     let body = '';
     req.on('data', (chunk) => { body += chunk; });
@@ -117,9 +120,29 @@ test('a real form on this computer is filled and submitted once', async (t) => {
     submitForm({ url: `${url}/human`, plan, launch }),
     submitForm({ url: `${url}/`, plan: { filled: [], left: [{ label: 'I agree' }] }, launch }),
   ]);
+  const invalid = await submitForm({ url: `${url}/invalid`, plan, launch, resultMs: 600 });
+  assert.equal(invalid.state, 'opened');
+  const stale = await submitForm({ url: `${url}/stale`, plan, launch, resultMs: 600 });
+  assert.equal(stale.state, 'unsure');
+  const unrelated = await submitForm({ url: `${url}/news`, plan, launch, resultMs: 500 });
+  assert.equal(unrelated.state, 'opened');
   assert.equal(sent.state, 'sent');
   assert.equal(human.state, 'opened');
   assert.match(human.reason, /human/);
   assert.equal(unfinished.state, 'opened');
   assert.deepEqual(got, ['full_name=Ada+Example']);
+});
+
+test('a failed form can only be finished on the employer site', async (t) => {
+  const reason = 'The form could not be filled: form changed';
+  const { site, act, read } = await open(t, { submitForm: assert.fail }, {
+    ...withForm(null), status: 'failed', reason, form: { filled: [], problem: reason },
+  });
+  const { id, version } = await read();
+  for (const edit of [{}, { email: { body: 'New draft' } }]) {
+    const result = await site.call('PATCH', `/api/cases/${encodeURIComponent(id)}/draft`, { runId: 'night', version, ...edit });
+    assert.equal(result.json.error.code, 'wrong_status');
+  }
+  assert.equal((await act('apply')).json.error.code, 'wrong_status');
+  assert.equal((await read()).reason, reason);
 });

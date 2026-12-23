@@ -1,39 +1,12 @@
-# Smaran: start here
+# Smaran, start here
 
-Open Claude Code or Codex in this folder and paste this:
+The project already has a submission. Check [current results](docs/STATUS.md), the [morning report](docs/MORNING.md) and the [safe demo](docs/DEMO.md) before starting another run. The sample works without a profile. The full setup and restore commands are in the demo guide.
 
-> Read SMARAN.md and docs/DEMO.md. Do every step you can, in order. Stop and tell me when a step needs me. Follow the rules for the AI.
+## Boundaries for a handoff
 
-The website is in this repo, in `prototypes/`. To see it, run `npm install`, then `npm start`, and open the address it prints. Without a resume it shows a sample morning with a made-up student.
-
-**Submissions close Wed Dec 23, 10:29 AM Pacific. Start the night by 12:30 AM.**
-
-What works and what is left: [docs/STATUS.md](docs/STATUS.md).
-
-## Steps
-
-The commands are in [docs/DEMO.md](docs/DEMO.md).
-
-| # | Do this | Who | Done when |
-|---|---|---|---|
-| 1 | Set up the Mac (part 1) | AI. You do the sign-ins | `npm run doctor` has only Profile and SonarQube left |
-| 2 | Make the two SonarQube projects (part 2). Fix problems in this repo with **Tirion**, and add each session to `docs/BUILD_LOG.md` | You make the projects and token. AI does the rest | The gate says Passed on `main` |
-| 3 | Add a resume, confirm the facts, and run **Short practice** (part 3) | You, with AI reading the log | One bug fix passes SonarQube. This matters most |
-| 4 | Record the plug test (part 4) | You record, AI gives the commands | The log says `resumed from checkpoint` |
-| 5 | Set the wake time to 8:00 AM and press **Start the night** | You | It runs. Keep the charger in and the lid open. Nobody touches the Mac, and the AI does nothing |
-| 6 | Export the log (part 5), check it for private details, and update `docs/STATUS.md` with what really happened | AI, then you read it | The log shows 6 hours or more and is on `main` |
-| 7 | Record the video, 3 minutes or less (part 6) | You | It shows Tirion, SonarQube, the plug test and the morning |
-| 8 | Post on X and LinkedIn, send the feedback form, and submit (part 7) | You | Submitted by 10:00 AM |
-
-If a practice finds no bug to fix, run it again. If SonarQube refuses a fix, read the reason in the log and solve it before the night. If time runs short, skip extra design work.
-
-## Rules for the AI
-
-- Never press Apply, send an email, post, or submit the project. Smaran does those.
-- **On a real night, Apply sends a real application to a real company.** With a made-up student, Smaran presses Undo within 10 seconds.
-- Never fake a log or stage a demo. The sample morning is made up, so never call it a real night. Faking means disqualification.
-- Never change or weaken the SonarQube quality gate, and do not remove a test to make it pass.
-- Never commit a token, a resume, `vesper.config.json` or `~/.vesper`. Smaran types the token in the terminal, not in the chat.
-- Do not change code or run anything on the Mac while the night runs.
-- Make code changes with Tirion. The rules want it as the main tool. List every other AI tool in the README.
-- Run `npm test` before each push to `main`.
+- Never press Apply, send an email, post or submit the project for Smaran. Demonstrate Undo using a test inbox only.
+- Leave any active shift and its source directory alone. Never edit its journal or combine runs. Keep samples, the crash test and the long run clearly labeled.
+- Never change or weaken the quality gate or remove a test to make it pass.
+- Keep tokens, résumés, local settings and the private Vesper home out of Git and chat.
+- Use Tirion for code changes. Record sessions and other AI help in the [build log](docs/BUILD_LOG.md).
+- Run `npm test` before each push to main. Verify the new revision in SonarQube after publishing.

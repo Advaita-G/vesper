@@ -1,13 +1,13 @@
 # Night 20261223171706-be63a7
 
 - Start: 2026-12-23T17:17:06.727Z
-- End: 2026-12-23T17:57:07.006Z (running)
+- End: 2026-12-23T20:52:07.102Z (running)
 - Why it ended: it has not finished
-- Unattended hours: 0.67
+- Unattended hours: 3.58
 - Restarts: 0
 - AI calls: 47
 - Job posts: 123 turned down, 4 needs answer, 11 found, 2 ready
-- Signs of life: 8 heartbeats
+- Signs of life: 43 heartbeats
 
 Names, email addresses, phone numbers, home folders and profile text became "[removed]" or "~". Silent gaps of more than 11 minutes do not count as unattended hours.
 
@@ -292,3 +292,15 @@ Names, email addresses, phone numbers, home folders and profile text became "[re
 - `2026-12-23 17:38:32` **builder** (Stripe) build:greenhouse:stripe:8128745:2: failed: install with yarn failed: exit code 1: yarn install v1.22.22 | info Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command. | | error Error: EPERM: operation not permitted, open '~/package.json' in 6 s
 - `2026-12-23 17:38:36` **builder** (Stripe) build:greenhouse:stripe:8128745:3: failed: no lockfile Vesper knows (npm, pnpm, yarn, uv or pip requirements) in 3 s
 - `2026-12-23 17:38:36` **wait**: every board was read; waiting before the next look for new posts
+- `2026-12-23 18:27:32` **scout** scan:11:read: done: 140 internships at 70 of 76 companies in 91 s
+- `2026-12-23 18:27:33` **wait**: every board was read; waiting before the next look for new posts
+- `2026-12-23 19:17:37` **recheck** (Semgrep) recheck:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1: done: still open
+- `2026-12-23 19:17:38` **recheck** (Ramp) recheck:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:1: done: still open
+- `2026-12-23 19:17:38` **recheck** (Ramp) recheck:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1: done: still open
+- `2026-12-23 19:21:39` **recheck** (Figma) recheck:greenhouse:figma:6143238004:1: done: still open
+- `2026-12-23 19:21:39` **recheck** (Stripe) recheck:greenhouse:stripe:8128745:1: done: still open
+- `2026-12-23 19:21:40` **recheck** (Stripe) recheck:greenhouse:stripe:8332681:1: done: still open
+- `2026-12-23 19:27:28` **scout** scan:12:read: done: 140 internships at 70 of 76 companies in 86 s
+- `2026-12-23 19:27:28` **wait**: every board was read; waiting before the next look for new posts
+- `2026-12-23 20:27:27` **scout** scan:13:read: done: 140 internships at 70 of 76 companies in 86 s
+- `2026-12-23 20:27:28` **wait**: every board was read; waiting before the next look for new posts

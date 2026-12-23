@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  constants, cpSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync,
+  constants, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import {
@@ -53,7 +53,7 @@ async function sonarDefault({ config, scan, timeoutMs, ...change }) {
   if (!config?.projectKey) return waitForGate({});
   // Without a new analysis the gate would describe older code.
   if (!scan) return { ok: false, status: 'not_scanned', findings: [], reason: 'nothing uploads this change to SonarQube' };
-  const target = await scan(change);
+  const target = await scan({ ...change, timeoutMs });
   return waitForGate({ ...config, ...target, timeoutMs });
 }
 
@@ -397,11 +397,64 @@ async function review(ctx) {
   throw new StopError(verdict.realBug === false ? `${verdict.reviewer} says this is not a real bug` : verdict.reason, 'review');
 }
 
+/** Vitest ships its V8 reporter separately. Install the matching tool only in the disposable checkout. */
+async function prepareReporter(ctx, scratch) {
+  const target = 'node_modules/@vitest/coverage-v8';
+  if (existsSync(path.join(ctx.dir, target, 'package.json'))) return;
+  const reply = await runTests(ctx, { command: 'node_modules/.bin/vitest', args: ['--version'] });
+  const version = /^vitest\/(\d+\.\d+\.\d+)\s/.exec(reply.stdout.trim())?.[1];
+  if (reply.code !== 0 || !version) throw new StopError('cannot identify the Vitest version for coverage', 'sonar');
+
+  // The installer can see only an empty folder. Tests get no network, home directory or Sonar token.
+  const install = await ctx.deps.run('npm', ['install', '--prefix', '.', '--ignore-scripts', '--no-save', '--legacy-peer-deps',
+    '--install-strategy=nested', '--no-audit', '--no-fund', `@vitest/coverage-v8@${version}`],
+  { cwd: scratch, network: true, timeoutMs: timeLeft(ctx) });
+  if (install.code !== 0) throw new StopError('could not install the matching Vitest coverage reporter', 'sonar');
+  const copy = await runTests(ctx, { command: '/usr/bin/ditto', args: [path.join(scratch, target), target] });
+  if (copy.code !== 0) throw new StopError('could not prepare the Vitest coverage reporter', 'sonar');
+}
+
+async function measureCoverage(ctx, files) {
+  const { runner } = ctx.state.done.baseline.testCommand;
+  if (!ctx.deps.sonarConfig || runner.name !== 'vitest') return null;
+  const scratch = mkdtempSync(path.join(ctx.dir, '.vesper-coverage-'));
+  const folder = path.basename(scratch) + '/report';
+  try {
+    await prepareReporter(ctx, scratch);
+    // Avoid Vitest probing package.json above the sandbox. Vitest still loads and checks the actual provider.
+    const reply = await runTests(ctx, { command: '/usr/bin/env', args: ['VITEST_SKIP_INSTALL_CHECKS=1',
+      'node_modules/.bin/vitest', 'run', ...runner.flags, '--coverage.enabled=true', '--coverage.provider=v8',
+      '--coverage.reporter=lcovonly', `--coverage.reportsDirectory=${folder}`] });
+    if (reply.code !== 0 || reply.timedOut) throw new StopError('the Vitest coverage run failed', 'sonar');
+    const report = await runTests(ctx, { command: '/bin/cat', args: [`${folder}/lcov.info`] });
+    if (report.code !== 0 || report.timedOut) throw new StopError('Vitest did not write its coverage report', 'sonar');
+    return changedCoverage(report.stdout, files);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// Keep only line and branch counts for this patch. Never send arbitrary report paths or source text to the scanner.
+function changedCoverage(text, files) {
+  const rows = [];
+  for (const record of text.split('end_of_record')) {
+    const lines = record.trim().split(/\r?\n/);
+    const source = lines.find((line) => line.startsWith('SF:'));
+    if (!source || !files.includes(source.slice(3))) continue;
+    const hits = lines.filter((line) => /^(?:DA:\d+,\d+|BRDA:\d+,\d+,\d+,(?:\d+|-))$/.test(line));
+    if (hits.some((line) => line.startsWith('DA:'))) rows.push(source, ...hits, 'end_of_record');
+  }
+  if (!rows.length) throw new StopError('Vitest reported no coverage for the patch', 'sonar');
+  return rows.join('\n') + '\n';
+}
+
 async function sonar(ctx) {
   await restoreFix(ctx);
   const { deps } = ctx;
   const change = { dir: ctx.dir, branch: ctx.branch, commit: ctx.commit, files: fixFiles(ctx).map((item) => item.file) };
-  const gate = await deps.sonar({ config: deps.sonarConfig, scan: deps.scan, timeoutMs: timeLeft(ctx), ...change });
+  const lcov = await measureCoverage(ctx, change.files);
+  if (lcov) await restoreFix(ctx);
+  const gate = await deps.sonar({ lcov, config: deps.sonarConfig, scan: deps.scan, timeoutMs: timeLeft(ctx), ...change });
   if (gate.ok) return { detail: `quality gate ${gate.status}` };
   const reason = `SonarQube did not pass: ${[gate.status, gate.reason].filter(Boolean).join(', ')}`;
   if (gate.findings?.length > 0) throw new RefusedError(reason, 'sonar', gate.findings);

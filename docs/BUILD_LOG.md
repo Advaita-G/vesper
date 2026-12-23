@@ -1,6 +1,6 @@
 # How Vesper was built
 
-All work happened during the event, on Dec 22 and 23, 2026. Times are Pacific.
+December 22 and 23, 2026. Times are Pacific. The first nine rows are December 22.
 
 ## Tirion sessions
 
@@ -15,12 +15,22 @@ All work happened during the event, on Dec 22 and 23, 2026. Times are Pacific.
 | 10:50 | `sess_ac1414681c3c53a7` | `src/outbox/` and `src/forms/` | Completed |
 | 10:52 | `sess_12859fa1aa7d2bd1` | `src/web/` | Failed. Finished with Claude Code |
 | 11:11 | `sess_c010e8888354f750` | `src/night/` and the doctor | Completed |
+| Dec 23, 9:04 | `sess_c44147ca98c77c7e` | Exa repair after restart | A usable diff remained despite an incomplete session result. [Validation and replay](../runs/exa/README.md) |
 | Dec 23, 9:41 | `sess_6b7662de715bcfdd` | Fixes for the 25 issues of our first SonarQube Cloud scan | Completed. 320 tests pass |
 | Dec 23, 9:49 | `sess_ed0220286b441689` | Fixes for the 5 issues of the second scan | Completed. The run id check in `prototypes/index.js` was finished with Claude Code |
 
 Tirion also runs inside the product: it makes every code change of the Builder.
 
+## Follow one change through the system
+
+1. The [Omega workflow](../src/night/shift.mjs) records a receipt for a finished tool and saves checkpoints between steps. A crash inside a tool can cause that unfinished step to run again. The Builder also records the individual steps inside a repair.
+2. In the [Exa practice](../runs/plug-test/timeline.md), the failing test was locked at 17:03:23 UTC. The [recording](../runs/plug-test/process.json) captured SIGKILL at 17:03:39 UTC. It lists the recorder's command and exit events in Unix milliseconds with local paths replaced. The workflow resumed at 17:03:44 UTC.
+3. [Tirion](../src/builder/tirion.mjs) produced the repair. The [Builder](../src/builder/fix.mjs) verified the result, including a negative control with just the fix removed. Codex recommended it. The missing patch gate still blocked it.
+4. In a separate checkout we resumed the saved proof after review. The [first scan](https://sonarcloud.io/api/qualitygates/project_status?analysisId=fb2ca029-c354-4be0-ae7e-a9627941fe01) exposed a defect in our scanner integration. For Vitest, Vesper now measures coverage inside its sandbox and sends only line and branch counts for patched files. The [second scan](https://sonarcloud.io/api/qualitygates/project_status?analysisId=c8dfa850-2974-4a06-bf0a-5349bb0059ca) passed. The original test, implementation and gate threshold stayed the same.
+5. The [unattended shift](../runs/night-1/timeline.md) runs independently. We left its code and journal untouched. Its form results exposed a different problem. The [morning review](MORNING.md) documents the correction.
+
 ## Other AI tools
 
-- **Claude Code:** plan and spec, the website and its design, review, tests, and later fixes to the code above.
-- **Codex:** design and code review, and the second opinion on the Builder's fixes.
+- Claude Code helped plan the project, design the site, complete the web server, integrate modules, test and produce the first demonstration. The crew uses Claude for reasoning.
+- Codex reviewed the design and code, supplied independent patch reviews, repaired the coverage and form handling in an isolated copy, and verified the replay, tests, documentation and revised video.
+- The narrated demo uses a synthetic Kokoro voice. The terminal excerpts are drawn from the recorded sessions. The first cut predates the finished Exa replay. An updated cut is in progress.

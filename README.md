@@ -9,9 +9,10 @@
 
 **Apply in your sleep.**
 
-AI agents that read job boards all night, fix a real bug in a company's code<br>and draft each internship application. In the morning you press Apply.
+Vesper finds internships and drafts applications while you sleep.<br>
+For some jobs, the strongest thing you can show is a tested fix for the company's own code.
 
-[Watch the demo](https://youtu.be/coWrS2A8PJo) · [Run it](#run-it) · [Read a real log](runs/plug-test/timeline.md) · [Morning report](docs/MORNING.md)
+[Watch the first demo](https://youtu.be/coWrS2A8PJo) · [Read the morning report](docs/MORNING.md) · [Inspect the run](runs/night-1/timeline.md) · [Try the sample](#try-the-sample)
 
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Advaita-G_vesper&metric=alert_status)](https://sonarcloud.io/project/overview?id=Advaita-G_vesper)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0a1230)](LICENSE)
@@ -19,33 +20,33 @@ AI agents that read job boards all night, fix a real bug in a company's code<br>
 
 <a href="https://youtu.be/coWrS2A8PJo"><img src="docs/images/night.webp" width="100%" alt="Vesper at work. Jobs float on a dark sea. One that does not fit sinks, with the reason under its name. Semgrep and Ramp stay afloat."></a>
 
-<sub>Vesper reading real job boards for a made-up student. A job that does not fit sinks, and the page says why.</sub>
+<sub>Earlier trial with real job boards and a fictional applicant. You decide what leaves your computer.</sub>
 
 </div>
 
-## Do not tell them you can code. Send the fix.
+## What actually happened
 
-Job bots send hundreds of guesses. Vesper sends a few applications, and one can carry a fix for the company's own code.
+The unattended shift is running. The snapshot below is incomplete. The separate Exa replay is finished.
 
-For a job that fits, it looks for a small real bug in the company's open source project. It writes a test that fails, then the fix. In a trial on `exa-labs/exa-js`, a file with 2 companies was counted as 4 records. Vesper found it, and Tirion fixed it.
+| Evidence | What to look for |
+|---|---|
+| [Unattended shift](runs/night-1/timeline.md) · [All events](runs/night-1/log.jsonl) | **3h 35m so far**, 43 heartbeats, 3 full board rechecks, no restarts. Of 140 listings, 123 were ruled out. [Two drafts needed a closer look.](docs/MORNING.md) |
+| [Crash test](runs/plug-test/timeline.md) · [Process exits](runs/plug-test/process.json) | In a separate practice, we killed Vesper during a repair. Omega recovered the locked failing test and retried the interrupted work. |
+| [Exa patch and replay](runs/exa/README.md) | Two companies in a CSV counted as four. Tirion's patch fixed it. 397 unit tests passed. SonarQube rejected the patch until Vesper supplied coverage. **95% of new code covered.** |
 
-## We killed it in the middle of a fix
+No application was submitted to an employer. The unattended shift accepted zero patches. The Exa result came from replaying the saved practice checkpoint separately.
 
-We ran `kill -9` while Tirion was writing that fix, then started Vesper again. It went on from the last saved step. Nothing that was finished ran twice. [Read the log](runs/plug-test/timeline.md).
+## The bug that survived a crash
 
-![The run after the kill. It resumes from the checkpoint, Tirion writes the fix and the full test suite passes.](docs/images/kill.webp)
+A street address inside quotes took three lines. The Exa client counted each line as a new company. The Builder wrote a failing test, saved it, and handed the repair to Tirion. Then we ran `kill -9`.
 
-Vesper still did not count this fix. The SonarQube project for the night's fixes was not connected, and without that pass there is no claim.
+![The practice resumes from a checkpoint. Tirion completes the repair and the unit tests pass.](docs/images/kill.webp)
 
-## In the morning
+The test failed again when we removed the fix. A second reviewer accepted it. Vesper still kept it out of the letter because the patch scanner was disconnected.
 
-![The morning page: two applications are ready, and 123 jobs did not float](docs/images/morning.jpg)
+When we connected the scanner and replayed the patch, [SonarQube rejected it](https://sonarcloud.io/api/qualitygates/project_status?analysisId=fb2ca029-c354-4be0-ae7e-a9627941fe01). Vesper had left out the coverage report. We repaired the upload, kept the same 80% threshold and [the identical patch passed](https://sonarcloud.io/api/qualitygates/project_status?analysisId=c8dfa850-2974-4a06-bf0a-5349bb0059ca). The only commit was in a local copy. [Reproduce the failure and fix](runs/exa/README.md).
 
-You read one page. Each sentence about you in a letter points to a fact you confirmed. You press Apply, and you get 10 seconds to undo.
-
-## Five agents, one job each
-
-They run on [Omega](https://github.com/future-agi/omega), which saves every step.
+## Five agents on Omega
 
 | Agent | Job |
 |---|---|
@@ -55,46 +56,31 @@ They run on [Omega](https://github.com/future-agi/omega), which saves every step
 | Writer | Drafts the letter. Every claim points to a confirmed fact |
 | Checker | Tries to prove the letter wrong |
 
-**A fix counts only when all of this is true:** the project's own tests passed before; the new test fails without the fix; the new test and the full suite pass with it; a second AI would merge it; and [SonarQube Cloud](https://sonarcloud.io) passes it.
+[Omega](https://github.com/future-agi/omega) runs the [workflows](src/night/shift.mjs). Each handoff saves a result on disk. The [Builder](src/builder/fix.mjs) gives code changes to Tirion, runs tests in a macOS sandbox, checks the diff, asks for independent review and reads the [quality gate](src/builder/sonar.mjs) before making a local commit. It can send findings back to Tirion for one more attempt. It never merges into an employer's repository.
 
-## Why you can leave it alone
+## What you control
 
-- **It never sends at night.** You approve each application, and you get 10 seconds to undo.
-- **It does not invent facts.** What it does not know becomes a question for you.
-- **It survives a crash.** Omega saves every step. `--resume` goes on from the last saved step. [See the log of a real kill and restart](runs/plug-test/timeline.md).
-- **It has limits.** A stop time, a maximum number of AI calls, and a sandbox for other people's code.
-- **It says what failed.** Failures are in the log and on the page.
+![An earlier trial's morning page showing two drafts for review](docs/images/morning.jpg)
 
-## The quality gate
+Select a claim in the letter to see which confirmed fact supports it. Missing answers and human checks stay with you. A draft can still be wrong. Read the job and the form before approving. On a live run **Apply can send a real application** after ten seconds. Undo cancels it during that window.
 
-Our first [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Advaita-G_vesper) scan of this repo found 25 issues, one of them a path traversal blocker. Tirion fixed them in two sessions. The scan now shows 0 open issues and the gate passes on `main`.
+## Try the sample
 
-## Run it
+Use Node.js 22.18 or newer. These commands start a local preview with an empty profile.
 
-You need a Mac, Node.js 22.18 or newer, Tirion, the GitHub CLI and a signed-in Claude Code.
-
-```bash
-npm install
-npx playwright install chromium
-cp vesper.config.example.json vesper.config.json   # then fill in the "sonar" part
-npm run doctor                                     # says what is missing and how to fix it
-npm start                                          # opens the site on this computer only
+```sh
+git clone https://github.com/Advaita-G/vesper.git
+cd vesper
+npm ci
+VESPER_HOME="$(mktemp -d)" npm start
 ```
 
-Open the address it prints. Add a resume, answer the questions, then press **Start the night**. Before a first run, the page shows a sample night with a made-up student.
+Open the printed address and select **Look around a sample morning**. The [demo guide](docs/DEMO.md) covers the test inbox, restart tests and full macOS setup.
 
-Go on after a crash: `npm run night -- --config <run folder>/config.json --run <run folder> --resume`
+## How we built it
 
-Make the public log, with private details removed: `node src/night/export-log.mjs --run <run folder> --out runs/<name>`
+[Tirion](https://github.com/tirioncode/tirion) built the core modules. We used it to address 25 findings from the first [SonarQube scan of Vesper](https://sonarcloud.io/project/overview?id=Advaita-G_vesper). That project checks Vesper's main branch. The [second project](https://sonarcloud.io/project/overview?id=advaita-g_vesper-fixes) checks proposed repairs separately.
 
-## More
+Claude Code helped with planning, the site, integration, tests and the demo. Codex reviewed fixes, repaired coverage reporting and application handling, reproduced the Exa result, and helped prepare the evidence and revised video. [Build log and session IDs](docs/BUILD_LOG.md) · [Limits](docs/STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Spec](docs/SPEC.md)
 
-- [What works today](docs/STATUS.md)
-- [A morning report, with what went wrong](docs/MORNING.md)
-- [How it was built, and with which AI tools](docs/BUILD_LOG.md)
-- [Setup and demo guide](docs/DEMO.md)
-- [Architecture](docs/ARCHITECTURE.md) and [spec](docs/SPEC.md)
-
-Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) with [Tirion](https://github.com/tirioncode/tirion), [Omega](https://github.com/future-agi/omega) and [SonarQube Cloud](https://sonarcloud.io). Other AI tools used: Claude Code (planning, the website, review, testing) and Codex (review).
-
-[MIT license](LICENSE)
+Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · [MIT license](LICENSE)
