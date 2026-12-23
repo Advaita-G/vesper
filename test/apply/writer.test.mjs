@@ -100,6 +100,12 @@ describe('formProblems', () => {
     }
   });
 
+  it('does not let a letter claim a file that is not sent', () => {
+    const { body } = plainDraft().email;
+    assert.match(reasons(withEmail({ body: `${body} The fix and a test are attached.` })), /Nothing else is attached/);
+    assert.doesNotMatch(reasons(withEmail({ body: `${body} My résumé is attached.` })), /Nothing else is attached/);
+  });
+
   it('wants the bug first when there is a fix', () => {
     const late = fixDraft();
     late.email.body = late.email.body.replace(`${text.BUG} ${text.FIX}`, text.PARSER);

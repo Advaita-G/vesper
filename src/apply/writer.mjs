@@ -101,6 +101,13 @@ function schoolProblems({ claims }, job, facts) {
   return isStated ? [] : ['The post has an eligibility rule, so the email must state the school level from an education fact.'];
 }
 
+/** Only the résumé leaves with an application, so a letter may not say that a fix or a test is attached. */
+function attachmentProblems(text) {
+  return sentencesOf(text)
+    .filter((sentence) => /\b(?:attach(?:ed|ing|ment|ments)?|enclosed)\b/i.test(sentence) && !/r[eé]sum[eé]|\bcv\b/i.test(sentence))
+    .map((sentence) => ({ text: sentence, why: 'Only your résumé goes with an application. Nothing else is attached.' }));
+}
+
 /** What is wrong with the form of a draft, as { text, why }. Whether it is true is checked in claims.mjs. */
 export function formProblems({ draft, job, facts, proof }) {
   const { subject, body } = draft.email;
@@ -112,6 +119,7 @@ export function formProblems({ draft, job, facts, proof }) {
   return [
     ...subjectProblems(subject, job).map((why) => ({ text: subject, why })),
     ...general.map((why) => ({ text: '', why })),
+    ...attachmentProblems(everything),
     ...FILLER.filter((phrase) => mentions(everything, [phrase])).map((text) => ({ text, why: 'This is filler or flattery. Cut it.' })),
   ];
 }

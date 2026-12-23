@@ -62,7 +62,8 @@ describe('from resume to approve', () => {
     const { version, email } = (await site.call('GET', `/api/runs/${id}/cases/ashby%3Asteel%3A1`)).json.case;
     const approved = await site.call('POST', `${STEEL}/approve`, { version });
     assert.equal(approved.status, 200, approved.text);
-    assert.equal(approved.json.sending, 'off');
+    assert.equal(approved.json.sending, 'compose');
+    assert.equal(approved.json.case.delivery, null, 'approving alone sends nothing');
     assert.equal(approved.json.case.status, 'approved');
     assert.deepEqual(store.getCase('ashby:steel:1').approval.email, email);
     assert.deepEqual(site.errors, []);

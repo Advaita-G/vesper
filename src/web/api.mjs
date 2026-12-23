@@ -1,6 +1,6 @@
 /**
  * The JSON API behind the website. Every handler takes (ctx, { params, body }) and returns a plain
- * object. server.mjs checks who is asking before any of this runs. Nothing here sends mail or a form.
+ * object. server.mjs checks who is asking before any of this runs. Only Apply sends something, through deliver.mjs.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -22,6 +22,7 @@ import { RunStore } from '../night/store.mjs';
 import { ProfileError, ProfileStore } from '../profile/profile.mjs';
 import { coreQuestions, isEmail, resumeQuestions } from '../profile/questions.mjs';
 import { MAX_RESUME_BYTES, ResumeError, extractFacts, readResumePdf } from '../profile/resume.mjs';
+import { cancel, deliveryDefaults, deliveryView, schedule } from './deliver.mjs';
 import { openLive } from './live.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -38,7 +39,7 @@ const MAX_BODY = 20_000;
 const MAX_ANSWER = 5_000;
 const REVIEWABLE = ['ready', 'needs_answer'];
 const DECIDED = ['approved', 'rejected_by_person'];
-const SENDING = { sending: 'off' };
+const CAN_APPLY_AGAIN = [null, 'stopped', 'failed', 'opened'];
 
 /** An answer other than success. The message is shown to the person as it is. */
 export class ApiError extends Error {
@@ -163,6 +164,7 @@ export function createContext({ home = defaultHome(), now = () => new Date(), ..
     log: (error) => process.stderr.write(`${error?.stack ?? error}\n`),
     live: {},
     isReadingResume: false,
+    ...deliveryDefaults(home),
     ...rest,
   };
 }
@@ -261,7 +263,7 @@ async function readResume(ctx, bytes) {
   const pdf = path.join(ctx.home, 'resume.pdf');
   writeFileAtomic(pdf, bytes);
   chmodSync(pdf, 0o600);
-  savePrivate(resumeFile(ctx), { uploadedAt: ctx.now().toISOString(), pages, found: facts.length, dropped: dropped.length });
+  savePrivate(resumeFile(ctx), { uploadedAt: ctx.now().toISOString(), pages, found: facts.length, dropped: dropped.length, text });
   const notice = await saveFollowUps(ctx, ask);
   return { pages, found: facts.length, added, dropped, notice };
 }
@@ -305,7 +307,7 @@ function openQuestions(ctx, profile, newest = allRuns(ctx)[0]) {
 }
 
 function getQuestions(ctx) {
-  return { questions: openQuestions(ctx, ctx.profile.load()) };
+  return { questions: openQuestions(ctx, ctx.profile.load()), core: coreQuestions({ facts: [], answers: [] }) };
 }
 
 /** Find the question in Vesper's own records, so its words never come from the request. */
@@ -339,8 +341,14 @@ function postAnswer(ctx, { body }) {
 }
 
 function getFacts(ctx) {
-  const { facts, updatedAt } = ctx.profile.load();
-  return { facts, updatedAt, ready: ctx.profile.isReady() };
+  const { facts, answers, updatedAt } = ctx.profile.load();
+  return {
+    facts,
+    answers: answers.map(({ questionId, question, value, factId }) => ({ questionId, question, value, factId })),
+    resumeText: readJson(resumeFile(ctx), {}).text ?? null,
+    updatedAt,
+    ready: ctx.profile.isReady(),
+  };
 }
 
 /** An edit also confirms: the person wrote these words. */
@@ -357,6 +365,9 @@ function patchFact(ctx, { params, body }) {
 }
 
 // ---------- What to do next ----------
+
+/** test: a pretend inbox. smtp: email leaves by itself. compose: email opens ready to send. */
+const sendingMode = (ctx) => (ctx.isTestInbox ? 'test' : ctx.mailer.mode);
 
 const isWaiting = (run) => REVIEWABLE.some((status) => run.cases[status] > 0);
 
@@ -387,7 +398,7 @@ function getState(ctx) {
       runs: runs.length,
       cases: runs[0]?.cases ?? {},
     },
-    ...SENDING,
+    sending: sendingMode(ctx),
   };
 }
 
@@ -511,7 +522,7 @@ const caseSummary = (item) => ({
   problems: problemsOf(item).length,
 });
 
-const caseView = (item) => ({
+const caseView = (ctx, runId, item) => ({
   id: item.id,
   status: item.status,
   reason: redact(item.reason ?? null),
@@ -524,12 +535,14 @@ const caseView = (item) => ({
   form: item.form ? { filled: item.form.filled ?? [], questions: listOf(item.form.questions) } : null,
   problems: problemsOf(item),
   questions: uniqueById(caseQuestions(item)),
+  claims: listOf(item.draft?.claims).map(({ text, factIds, proof }) => ({ text, factIds: listOf(factIds), proof: proof === true })),
   approval: item.approval ? { version: item.approval.version, at: item.approval.at } : null,
+  delivery: deliveryView(ctx, runId, item),
 });
 
 const getRuns = (ctx) => ({ runs: allRuns(ctx) });
 const getCases = (ctx, { params }) => ({ cases: storeOf(ctx, params.id).cases().map(caseSummary) });
-const getCase = (ctx, { params }) => ({ case: caseView(readCase(storeOf(ctx, params.id), params.caseId)) });
+const getCase = (ctx, { params }) => ({ case: caseView(ctx, params.id, readCase(storeOf(ctx, params.id), params.caseId)) });
 
 /**
  * Change one case while holding the run lock, so the night shift and the person never write
@@ -541,7 +554,7 @@ function updateCase(ctx, { id, caseId }, change) {
   try {
     const item = readCase(store, caseId);
     const patch = change(item);
-    return { case: caseView(patch ? store.saveCase(caseId, patch) : item), ...SENDING };
+    return { case: caseView(ctx, id, patch ? store.saveCase(caseId, patch) : item), sending: sendingMode(ctx) };
   } finally {
     lock.release();
   }
@@ -653,16 +666,58 @@ function requireNothingNew(ctx, item) {
   }
 }
 
+function approval(ctx, item, body) {
+  requireSeen(item, body.version);
+  requireNothingNew(ctx, item);
+  if (problemsOf(item).length > 0 && body.acceptProblems !== true) {
+    throw conflict('has_problems', 'This application has open problems. Fix them, or approve it with acceptProblems after you read them.');
+  }
+  return { version: body.version, at: ctx.now().toISOString(), ...seenText(item) };
+}
+
 function approveCase(ctx, { params, body }) {
   return updateCase(ctx, params, (item) => {
     if (item.status === 'approved' && item.approval?.version === body.version) return null; // pressed twice
     requireStatus(item, ['ready']);
-    requireSeen(item, body.version);
-    requireNothingNew(ctx, item);
-    if (problemsOf(item).length > 0 && body.acceptProblems !== true) {
-      throw conflict('has_problems', 'This application has open problems. Fix them, or approve it with acceptProblems after you read them.');
-    }
-    return decided(ctx, item, 'approved', { approval: { version: body.version, at: ctx.now().toISOString(), ...seenText(item) } });
+    return decided(ctx, item, 'approved', { approval: approval(ctx, item, body), delivery: null });
+  });
+}
+
+const saveQuietly = (ctx, { id, caseId }) => (change) => {
+  const store = storeOf(ctx, id);
+  const lock = acquireLock(store.dir);
+  try {
+    return store.saveCase(caseId, change(readCase(store, caseId)));
+  } finally {
+    lock.release();
+  }
+};
+
+/** Approve these exact words and send them after a short wait. Pressing twice sends once. */
+function applyCase(ctx, { params, body }) {
+  return updateCase(ctx, params, (item) => {
+    const state = deliveryView(ctx, params.id, item)?.state ?? null;
+    if (['waiting', 'sending'].includes(state)) return null;
+    if (state === 'unsure') throw conflict('unsure', 'This may already have been sent. Check first, then say what you found.');
+    requireStatus(item, CAN_APPLY_AGAIN.includes(state) ? ['ready', 'approved'] : ['ready']);
+    const seen = approval(ctx, item, body);
+    schedule(ctx, params, saveQuietly(ctx, params));
+    const start = item.status === 'ready' ? decided(ctx, item, 'approved', {}) : {};
+    return { ...start, approval: seen, delivery: { state: 'waiting', at: ctx.now().toISOString(), waitMs: ctx.undoMs } };
+  });
+}
+
+/** The person finished or checked it themselves, and says if the application went out. */
+function settleCase(ctx, { params, body }) {
+  if (typeof body.sent !== 'boolean') throw badRequest('sent must be true or false.');
+  return updateCase(ctx, params, (item) => {
+    const view = deliveryView(ctx, params.id, item);
+    if (!['opened', 'unsure'].includes(view?.state)) throw conflict('nothing_to_settle', 'There is nothing to confirm for this application.');
+    const at = ctx.now().toISOString();
+    if (body.sent) return { status: 'sent', delivery: { state: 'sent', by: 'person', at } };
+    const message = view.messageId && ctx.outbox.get(view.messageId);
+    if (message?.status === 'unsure') ctx.outbox.confirmNotSent(message.id);
+    return { delivery: { state: 'stopped', reason: 'Not sent yet.', at } };
   });
 }
 
@@ -677,7 +732,9 @@ function rejectCase(ctx, { params }) {
 function undoCase(ctx, { params }) {
   return updateCase(ctx, params, (item) => {
     if (!DECIDED.includes(item.status)) throw conflict('nothing_to_undo', 'There is no decision to undo here.');
-    return { status: item.decidedFrom ?? 'ready', decidedFrom: null, decidedAt: null, approval: null };
+    if (deliveryView(ctx, params.id, item)?.state === 'unsure') throw conflict('unsure', 'This may already have been sent. Check first, then say what you found.');
+    if (!cancel(ctx, params)) throw conflict('already_sending', 'This is already on its way, so it cannot be undone.');
+    return { delivery: null, status: item.decidedFrom ?? 'ready', decidedFrom: null, decidedAt: null, approval: null };
   });
 }
 
@@ -708,7 +765,7 @@ function turnedDownView(item) {
   return { id: item.id, job: jobView(item), reason: best?.text ?? redact(item.reason ?? null), quote: best?.quote ?? null };
 }
 
-const failureView = (item) => ({ id: item.id, company: item.job?.company, title: item.job?.title, reason: redact(item.reason ?? 'No reason was recorded.') });
+const failureView = (item) => ({ id: item.id, company: item.job?.company, title: item.job?.title, url: webLink(item.job?.url), reason: redact(item.reason ?? 'No reason was recorded.') });
 
 /** A finalist without a fix is a failure worth telling, even when the application itself is fine. */
 const noFixView = (item) => ({ id: item.id, company: item.job?.company, title: item.job?.title, reason: redact(item.proof.reason || 'No reason was recorded.') });
@@ -725,7 +782,7 @@ function getReport(ctx, { params }) {
       restarts: records.filter((record) => record.stage === 'shift' && record.decision === 'resumed').length,
       damagedLogLines: torn,
     },
-    finalists: cases.filter(isFinalist).map(caseView),
+    finalists: cases.filter(isFinalist).map((item) => caseView(ctx, params.id, item)),
     turnedDown: cases.filter(isTurnedDown).map(turnedDownView),
     failures: cases.filter((item) => item.status === 'failed').map(failureView),
     withoutFix: cases.filter((item) => item.proof?.status === 'none').map(noFixView),
@@ -768,6 +825,8 @@ export const ROUTES = [
   { method: 'GET', path: '/api/runs/:id/report', run: getReport },
   { method: 'PATCH', path: '/api/cases/:caseId/draft', run: withRun(patchDraft) },
   { method: 'POST', path: '/api/cases/:caseId/approve', run: withRun(approveCase) },
+  { method: 'POST', path: '/api/cases/:caseId/apply', run: withRun(applyCase) },
+  { method: 'POST', path: '/api/cases/:caseId/settle', run: withRun(settleCase) },
   { method: 'POST', path: '/api/cases/:caseId/reject', run: withRun(rejectCase) },
   { method: 'POST', path: '/api/cases/:caseId/undo', run: withRun(undoCase) },
 ];

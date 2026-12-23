@@ -2,25 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Vesper finds internships and drafts your applications overnight. You decide what goes out.">
+<meta name="theme-color" content="#050a1c">
 <title>Vesper</title>
-<meta name="description" content="Vesper finds internships, prepares each application overnight and waits for your yes.">
-<link rel="preload" href="bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 26'%3E%3Cpath d='M1 2h8l7 13 3-5h8L17 25h-4z' fill='%230b1533'/%3E%3Cpath d='M20 8c1-5 6-7 13-7-1 5-4 8-9 9-3 1-5 0-4-2z' fill='%2319b3c4'/%3E%3C/svg%3E">
+<link rel="preload" href="mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="index.css">
-<script type="module" src="index.js"></script>
 </head>
-<body data-screen="start">
-<div class="sea" aria-hidden="true"><canvas id="tide"></canvas></div>
-<header>
-  <a class="name" href="#/"><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true" fill="currentColor"><path d="M0 2c11-5 12 17 24 12l-5 8C12 30 6 11 0 2Z"/><path d="M15 9C23 10 22-2 34 1l-7 10q-6 6-12-2" fill="#93fae9"/></svg>Vesper</a>
-  <nav aria-label="Main">
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+<header id="top">
+  <a class="brand" href="#/" aria-label="Vesper, first page">
+    <svg viewBox="0 0 34 26" width="26" height="20" aria-hidden="true"><path d="M1 2h8l7 13 3-5h8L17 25h-4z" fill="currentColor"/><path d="M20 8c1-5 6-7 13-7-1 5-4 8-9 9-3 1-5 0-4-2z" fill="currentColor" opacity=".7"/></svg>
+    Vesper
+  </a>
+  <nav aria-label="Vesper">
     <a href="#/tonight">Tonight</a>
-    <a href="#/morning">Morning report</a>
-    <a href="#/facts">Profile</a>
+    <a href="#/morning">Morning</a>
+    <a href="#/profile">Profile</a>
   </nav>
 </header>
+<div id="hero"></div>
 <main id="main" tabindex="-1"></main>
-<p id="notice" role="status" aria-live="polite"></p>
-<input id="resume" type="file" accept="application/pdf,.pdf" hidden>
+<div id="undo" role="status"></div>
+<input type="file" id="resume" accept="application/pdf,.pdf" hidden>
+<noscript>Vesper needs JavaScript to run.</noscript>
+<script type="module" src="index.js"></script>
 </body>
 </html>

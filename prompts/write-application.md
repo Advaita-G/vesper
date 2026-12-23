@@ -15,6 +15,7 @@ The email:
 - `body`: 90 to 150 words in total, plain text, short sentences, no em dashes, no lists. Put a blank line between paragraphs and a line break after the greeting.
 - Order: one specific line about the company's post or the proof; what the person built that matches this role; the ask; who they are; a closing such as "Best," and the name on its own line.
 - If `proof.status` is "fixed", open with the bug right after the greeting: what a user would see go wrong, in plain words. Then say that a fix with a test is ready. It sits on a branch. Never say or suggest that it is merged, reported, submitted or accepted.
+- Only the résumé goes with the application. Never say that a fix, a test or any other file is attached.
 - If `proof.status` is "none", do not mention a bug, a fix or a missing fix.
 - If `hasSchoolRule` is true, state the person's school level from an education fact, exactly, even when it does not meet the rule.
 - The signature holds the name and at most the email address and one link, all from contact or link facts.
