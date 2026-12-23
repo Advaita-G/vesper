@@ -24,7 +24,7 @@ Five agents run on [Omega](https://github.com/future-agi/omega). Each has one jo
 
 - **It never sends at night.** You approve each application, and you get 10 seconds to undo.
 - **It does not invent facts.** What it does not know becomes a question for you.
-- **It survives a crash.** Omega saves every step. `--resume` goes on from the last saved step.
+- **It survives a crash.** Omega saves every step. `--resume` goes on from the last saved step. [See the log of a real kill and restart](runs/plug-test/timeline.md).
 - **It has limits.** A stop time, a maximum number of AI calls, and a sandbox for other people's code.
 - **It says what failed.** Failures are in the log and on the page.
 

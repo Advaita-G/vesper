@@ -8,22 +8,7 @@ The website is in this repo, in `prototypes/`. To see it, run `npm install`, the
 
 **Submissions close Wed Dec 23, 10:29 AM Pacific. Start the night by 12:30 AM.**
 
-## Report
-
-**Score now: about 70 of 100.** This is Claude's own guess, not a judge's score. It assumes that steps 2, 5 and 6 get done, because without them the project does not qualify. The goal of 95 needs every step to work. It is not a promise.
-
-| Part | Now | Goal | Steps |
-|---|---|---|---|
-| Tirion and SonarQube | 17/25 | 24 | 2, 3 |
-| Omega | 21/25 | 24 | 4, 5 |
-| Both working together | 15/20 | 19 | 3 |
-| Would a team leave it running | 17/20 | 19 | 5, 6 |
-| Video | 0/10 | 9 | 7 |
-| **Total** | **70** | **95** | |
-
-**Works:** all 317 tests pass. In real trials it judged 141 jobs and wrote 3 letters. Nothing was sent. One trial was killed during a bug fix and restarted. Tirion then fixed a real bug in Exa's code.
-
-**Not tested yet:** SonarQube with a real account, a real Apply, a real email, and a full 6-hour night.
+What works and what is left: [docs/STATUS.md](docs/STATUS.md).
 
 ## Steps
 
