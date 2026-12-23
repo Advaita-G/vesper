@@ -2,7 +2,7 @@
 
 **December 23, 2026** · 6h 10m unattended · 140 internships · 0 sent
 
-[Download the final demo (2m 33s, 75 MB)](https://github.com/Advaita-G/vesper/releases/download/night-shift-2026/Vesper-Night-Shift.mp4) · [Six-hour timeline](../runs/night-1/timeline.md) · [Exa repair replay](../runs/exa/README.md)
+[Watch the six-hour shift at 1:30](https://youtu.be/TtpiX27nm_E?t=90) · [Six-hour timeline](../runs/night-1/timeline.md) · [Exa repair replay](../runs/exa/README.md)
 
 Start with Stripe's **Software Engineer, Intern (Summer)**. The role lists San Francisco and accepts computer science students. Read the draft, then check the application yourself. Put the Product Design internship second. The degree fits, but the posting also asks for product design experience.
 
