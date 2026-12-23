@@ -43,7 +43,7 @@ describe('a full night', () => {
       answers: { scout: ({ jobs }) => ({ drop: jobs.filter((job) => job.company === 'Pool').map((job) => ({ jobId: job.id, quote: 'Talent pool intern', why: 'This is a talent pool.' })) }) },
       fields: (job) => (job.company === 'Asks' ? [HARD_FIELD] : []),
     });
-    assert.equal(run.outcome.endReason, 'nothing useful was left to do');
+    assert.equal(run.outcome.endReason, 'every board was read again and the stop time is near');
     assert.deepEqual(run.statuses, { Lumen: 'ready', Pool: 'turned_down', Senior: 'turned_down', Asks: 'needs_answer' });
     assert.equal(run.caseOf('Lumen').proof.status, 'fixed');
     assert.equal(run.caseOf('Asks').form.questions[0].text, HARD_FIELD.label);
@@ -51,7 +51,7 @@ describe('a full night', () => {
     assert.equal(run.store.state().status, 'finished');
     const roles = new Set(run.records.filter((r) => r.stage === 'model').map((r) => r.agent));
     assert.deepEqual([...roles].sort(), ['builder', 'checker', 'picker', 'scout', 'writer']);
-    assert.ok(run.store.groups().length === 2, 'the second group was scanned after the first finalists');
+    assert.deepEqual(run.store.groups().slice(0, 2).map((group) => group.companies.length), [2, 2], 'the second group was scanned after the first finalists');
     assert.equal((await runShift({ config: run.config, runDir: run.runDir, resume: true, deps: run.deps, now: run.now })).alreadyFinished, true);
   });
 
@@ -108,6 +108,17 @@ describe('a full night', () => {
     });
     assert.equal(run.statuses.Lumen, 'failed');
     assert.match(run.caseOf('Lumen').reason, /took the post down/);
+  });
+
+  it('keeps looking until the stop time and takes a post that came in later', async () => {
+    const world = [plain('Lumen')];
+    const late = jobAt('Lumen', { id: 'ashby:lumen:late' });
+    const run = await night({ world, answers: { checker: () => { if (world[0].jobs.length === 1) world[0].jobs.push(late); return { pass: true, problems: [] }; } } });
+    assert.equal(run.store.getCase(late.id).status, 'ready');
+    assert.equal(run.counts.writer, 2, 'the first application was not written again');
+    const [first, last] = [run.records[0], run.records.at(-1)];
+    assert.ok(Date.parse(last.ts) - Date.parse(first.ts) >= 6 * HOUR, 'a night of 8 hours works for more than 6');
+    assert.ok(run.records.some((r) => r.stage === 'wait' && /next look for new posts/.test(r.decision)));
   });
 
   it('practice uses one company and one finalist', async () => {
@@ -411,7 +422,7 @@ describe('doctor', () => {
   it('says OK on every line when all is well', async () => {
     const { results, ok } = await runDoctor({ config: config(), deps: healthy() });
     assert.equal(ok, true, results.map(toLine).join('\n'));
-    assert.equal(results.length, 13);
+    assert.equal(results.length, 14);
     assert.ok(results.every((result) => toLine(result).startsWith('OK')));
   });
 
@@ -423,6 +434,7 @@ describe('doctor', () => {
       [healthy({ 'gh auth status': { code: 1 } }), 'GitHub CLI', 'gh auth login'],
       [healthy({ 'git config --global user.email': { stdout: '' } }), 'Git', 'git config --global user.email "you@example.com"'],
       [{ ...healthy(), openChromium: async () => { throw new Error('no browser'); } }, 'Browser', 'npx playwright install chromium'],
+      [healthy({ 'pnpm --version': { code: 127 } }), 'Package tools', 'npm install -g pnpm@10'],
       [{ ...healthy(), freeDisk: () => 1024 ** 3 }, 'Disk space', 'du -sh ~/* | sort -h'],
       [healthy({ 'pmset -g batt': { stdout: "Now drawing from 'Battery Power'" } }), 'Power', 'npm run doctor'],
       [healthy({ 'pmset -g': { stdout: ' sleep   1 (sleep prevented by caffeinate)' } }), 'Sleep', 'sudo pmset -c sleep 0'],

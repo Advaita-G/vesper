@@ -1,11 +1,58 @@
 # Vesper
 
-**Your job hunt, done by morning.** Vesper gets to know a developer, then works overnight: it finds internships, turns down bad ones, fixes a real bug as proof of skill and prepares each application. You read one morning report and approve what goes out.
+**Apply in your sleep.** Vesper works through the night on a chore developers repeat for months: internship applications. It reads public job boards, turns down the jobs that do not fit, fixes a real bug in a company's open source code as proof of skill, and drafts each application. In the morning you read one page and press Apply.
 
-**Being built now.** This repo does not yet claim a working product or a completed overnight run.
+> Do not tell them you can code. Send the fix.
 
-- [Full spec](docs/SPEC.md): what it does, how it is built and how it meets the judging criteria
-- Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) with [Tirion](https://github.com/tirioncode/tirion), [SonarQube Cloud](https://sonarcloud.io) and [Omega](https://github.com/future-agi/omega)
-- Other AI tools used: Claude Code for planning, review and testing
+Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift).
+
+## What the agents do
+
+Five agents run on [Omega](https://github.com/future-agi/omega). Each has one job.
+
+| Agent | Job |
+|---|---|
+| Scout | Reads public job boards and keeps open internships |
+| Picker | Compares each job with facts you confirmed, and quotes the line behind every decision |
+| Builder | Finds a small real bug. [Tirion](https://github.com/tirioncode/tirion) writes the failing test and the fix |
+| Writer | Drafts the letter. Every claim points to a confirmed fact |
+| Checker | Tries to prove the letter wrong |
+
+**A fix counts only when all of this is true:** the project's own tests passed before; the new test fails without the fix; the new test and the full suite pass with it; a second AI would merge it; and [SonarQube Cloud](https://sonarcloud.io) passes it.
+
+## Why you can leave it alone
+
+- **It never sends at night.** You approve each application, and you get 10 seconds to undo.
+- **It does not invent facts.** What it does not know becomes a question for you.
+- **It survives a crash.** Omega saves every step. `--resume` goes on from the last saved step.
+- **It has limits.** A stop time, a maximum number of AI calls, and a sandbox for other people's code.
+- **It says what failed.** Failures are in the log and on the page.
+
+## Run it
+
+You need a Mac, Node.js 22.18 or newer, Tirion, the GitHub CLI and a signed-in Claude Code.
+
+```bash
+npm install
+npx playwright install chromium
+cp vesper.config.example.json vesper.config.json   # then fill in the "sonar" part
+npm run doctor                                     # says what is missing and how to fix it
+npm start                                          # opens the site on this computer only
+```
+
+Open the address it prints. Add a resume, answer the questions, then press **Start the night**. Before a first run, the page shows a sample night with a made-up student.
+
+Go on after a crash: `npm run night -- --config <run folder>/config.json --run <run folder> --resume`
+
+Make the public log, with private details removed: `node src/night/export-log.mjs --run <run folder> --out runs/<name>`
+
+## More
+
+- [What works today](docs/STATUS.md)
+- [How it was built, and with which AI tools](docs/BUILD_LOG.md)
+- [Setup and demo guide](docs/DEMO.md)
+- [Architecture](docs/ARCHITECTURE.md) and [spec](docs/SPEC.md)
+
+Other AI tools used: Claude Code (planning, the website, review, testing) and Codex (review).
 
 [MIT license](LICENSE)

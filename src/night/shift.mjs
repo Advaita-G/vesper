@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto';
 import {
-  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
+  chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -37,6 +37,7 @@ const MINUTE_MS = 60_000;
 const HEARTBEAT_MS = 5 * MINUTE_MS;
 const RETRY_LIMIT_MS = 30 * MINUTE_MS; // when the plan limit names no reset time
 const RECHECK_MS = 120 * MINUTE_MS;
+const WATCH_MS = 60 * MINUTE_MS; // when every board was read, look again for posts that are new
 const WRITING_MS = 8 * MINUTE_MS; // kept free for each application that still needs its email
 const MIN_BUILD_MS = 10 * MINUTE_MS;
 const PAGE_TIMEOUT_MS = 45_000;
@@ -203,32 +204,60 @@ function makeReview({ run = runProcess, review = reviewFix, reserve, now }) {
   };
 }
 
-/** Upload one change with sonar-scanner and wait until SonarQube has analysed it. Settings inside the project are ignored. */
-function makeScan({ sonar, token, run = runProcess }) {
-  return async ({ dir, branch, files, timeoutMs }) => {
-    const working = mkdtempSync(path.join(tmpdir(), 'vesper-sonar-'));
+/** The files of one version of a change, alone in their own folder. The project's own settings never come along. */
+async function copyVersion({ dir, commit, files, target, run }) {
+  for (const file of files) {
+    const from = path.join(dir, file);
+    let content = null;
+    if (commit) {
+      const { code, stdout } = await run('git', ['-C', dir, 'cat-file', 'blob', `${commit}:${file}`], { timeoutMs: MINUTE_MS, maxOutputBytes: 20_000_000 });
+      if (code === 0) content = stdout;
+    } else if (lstatSync(from, { throwIfNoEntry: false })?.isFile()) content = readFileSync(from); // a link could lead to a private file
+    if (content === null) continue; // the file is new, or the fix removed it
+    mkdirSync(path.dirname(path.join(target, file)), { recursive: true });
+    writeFileSync(path.join(target, file), content);
+  }
+}
+
+/**
+ * Let SonarQube judge one fix. The free plan reads only the main branch and gives no verdict on a first upload,
+ * so the old files go up first and the fixed ones second. With "Previous version" as the new code setting of the
+ * project, the gate then judges exactly what the fix changed. The project must be used for nothing else.
+ */
+export function makeScan({ sonar, token, run = runProcess }) {
+  const upload = async ({ target, working, version, timeoutMs }) => {
     const settings = {
       'project.settings': '/dev/null',
       'sonar.projectKey': sonar.projectKey,
       ...(sonar.organization ? { 'sonar.organization': sonar.organization } : {}),
       'sonar.host.url': sonar.baseUrl,
-      'sonar.projectBaseDir': dir,
+      'sonar.projectBaseDir': target,
       'sonar.sources': '.',
-      'sonar.inclusions': files.join(','),
-      'sonar.branch.name': branch,
+      'sonar.projectVersion': version,
+      'sonar.scm.disabled': 'true', // the change is what differs from the upload before
       'sonar.working.directory': working,
       'sonar.qualitygate.wait': 'true',
     };
     const args = Object.entries(settings).map(([name, value]) => `-D${name}=${value}`);
+    const reply = await run(sonar.scanner, args, { cwd: target, env: { ...childEnv(), SONAR_TOKEN: token }, timeoutMs });
+    // Exit code 1 with a gate status means "analysed and refused". waitForGate then reads the findings.
+    if (reply.code !== 0 && !`${reply.stdout}${reply.stderr}`.includes('QUALITY GATE STATUS')) throw new Error(reply.stderr.trim().slice(-300) || 'it did not finish');
+  };
+  return async ({ dir, commit, files, timeoutMs }) => {
+    const root = mkdtempSync(path.join(tmpdir(), 'vesper-sonar-'));
+    const id = randomBytes(4).toString('hex');
     try {
-      const reply = await run(sonar.scanner, args, { cwd: dir, env: { ...childEnv(), SONAR_TOKEN: token }, timeoutMs });
-      // Exit code 1 with a gate status means "analysed and refused". waitForGate then reads the findings.
-      if (reply.code !== 0 && !reply.stdout.includes('QUALITY GATE STATUS')) throw new Error(reply.stderr.trim().slice(-300) || 'it did not finish');
-      return { branch };
+      for (const [name, from] of [['before', commit], ['after', null]]) {
+        const target = path.join(root, name);
+        mkdirSync(target);
+        await copyVersion({ dir, commit: from, files, target, run });
+        await upload({ target, working: path.join(root, `${name}-work`), version: `${id}-${name}`, timeoutMs });
+      }
+      return {};
     } catch (error) {
       throw new RepoError(`sonar-scanner could not check the change: ${error.message}`);
     } finally {
-      rmSync(working, { recursive: true, force: true });
+      rmSync(root, { recursive: true, force: true });
     }
   };
 }
@@ -279,6 +308,7 @@ class Night {
   held = null;
   current = { caseId: null, step: 'starting', unit: null };
   lastKey = null;
+  watchUntil = null;
 
   constructor({ config, state, store, journal, deps, now }) {
     Object.assign(this, { config, state, store, journal, deps, now });
@@ -544,7 +574,8 @@ class Night {
     const companies = this.companies.filter(({ slug }) => this.store.group(n).companies.includes(slug))
       .map((company) => ({ ...company, boards: company.boards.filter((board) => !blocked.includes(board)) }))
       .filter((company) => company.boards.length > 0);
-    const { jobs, stats, problems } = await this.deps.scoutJobs({ companies, now: () => new Date(this.now()) });
+    const { jobs: found, stats, problems } = await this.deps.scoutJobs({ companies, now: () => new Date(this.now()) });
+    const jobs = found.filter((job) => !this.store.getCase(job.id)); // a later look keeps only the new posts
     const refused = problems.filter((problem) => problem.kind === 'blocked').map((problem) => problem.board);
     if (refused.length > 0) this.store.saveState({ ...this.store.state(), blockedBoards: [...new Set([...blocked, ...refused])] });
     for (const { slug, board, message } of problems) this.log({ stage: 'scan', decision: `failed: ${message}`, receipt: { company: slug, board } });
@@ -837,7 +868,36 @@ class Night {
   nextGroup(groups) {
     const seen = new Set(groups.flatMap((group) => group.companies));
     const companies = this.companies.map(({ slug }) => slug).filter((slug) => !seen.has(slug)).slice(0, this.config.companiesPerScan);
-    return companies.length > 0 ? this.groupWork(this.store.saveGroup(groups.length + 1, { companies, stage: 'read' })) : null;
+    return companies.length > 0 ? this.openGroup(groups, companies) : null;
+  }
+
+  openGroup(groups, companies) {
+    const openedAt = new Date(this.now()).toISOString();
+    return this.groupWork(this.store.saveGroup(groups.length + 1, { companies, stage: 'read', openedAt }));
+  }
+
+  /** When the boards were last read, plus the pause before the next look. */
+  nextLookAt(groups) {
+    return Date.parse(groups.at(-1)?.openedAt ?? this.state.startedAt) + WATCH_MS;
+  }
+
+  /** Every board was read before. Read them all again for posts that came in since. */
+  lookAgain(groups) {
+    if (this.state.practice || this.now() < this.nextLookAt(groups)) return null;
+    return this.openGroup(groups, this.companies.map(({ slug }) => slug));
+  }
+
+  /** Nothing to do right now. Wait a minute, or return false when no further look fits before the stop time. */
+  async keepWatch() {
+    const until = this.nextLookAt(this.store.groups());
+    if (this.state.practice || until >= this.stopMs) return false;
+    if (this.watchUntil !== until) {
+      this.watchUntil = until;
+      this.current = { caseId: null, step: 'waiting for new posts', unit: null };
+      this.log({ stage: 'wait', decision: 'every board was read; waiting before the next look for new posts', receipt: { until: new Date(until).toISOString() } });
+    }
+    await this.deps.sleep(Math.min(MINUTE_MS, Math.max(1, until - this.now())));
+    return true;
   }
 
   anotherRepoWork(cases) {
@@ -857,7 +917,7 @@ class Night {
     const unfinished = cases.filter(isUnfinished);
     const next = unfinished.find((c) => c.status !== 'finalist' || c.repos) ?? unfinished[0];
     if (next) return this.caseWork(next);
-    return this.recheckWork(cases) ?? this.nextGroup(groups) ?? this.anotherRepoWork(cases);
+    return this.recheckWork(cases) ?? this.nextGroup(groups) ?? this.anotherRepoWork(cases) ?? this.lookAgain(groups);
   }
 
   // ----- The loop -----
@@ -917,7 +977,8 @@ class Night {
     for (;;) {
       if (this.isOver()) return 'the stop time was reached';
       const work = this.nextWork();
-      if (!work) return 'nothing useful was left to do';
+      if (!work && await this.keepWatch()) continue;
+      if (!work) return this.state.practice ? 'nothing useful was left to do' : 'every board was read again and the stop time is near';
       try {
         await this.doWork(work);
       } catch (error) {

@@ -256,9 +256,11 @@ const ENROLLED = /\b(?:pursuing|enrolled|enrollment|enrolment|working towards?|s
 const HAS_DEGREE = /\b(?:have|hold|holds|completed|requires?|minimum) [^.,]{0,25}\b(?:bachelor|master|ph\.?d|degree)|\b(?:bachelor|master|ph\.?d|degree)[^.]{0,60}\b(?:is )?required\b/i;
 const GRADUATE_ONLY = /\b(?:master['\u2019]?s|ph\.?d|doctora(?:l|te)|graduate (?:student|degree|program))/i;
 const BELOW_GRADUATE = /\b(?:bachelor|undergrad|college|university|b\.?s\b|b\.?a\b)/i;
-const OPEN_DEGREE = /\bhigh[- ]?school|\bor (?:equivalent|similar|related|relevant)\b|\bno degree|\ball levels\b|\bboot ?camp|\bself[- ]taught/i;
+const OPEN_DEGREE = /\bhigh[- ]?school|\bno degree|\ball levels\b|\bboot ?camp|\bself[- ]taught/i;
+// A related field changes the major. Equivalent experience can replace the degree.
+const DEGREE_ALTERNATIVE = /\bor (?:have )?(?:equivalent|similar|related|relevant)\b(?! (?:field|discipline|major|degree|program|subject|area)s?\b)/i;
 
-const asksForDegree = (sentence) => !isAboutCompany(sentence) && !OPEN_DEGREE.test(sentence)
+const asksForDegree = (sentence) => !isAboutCompany(sentence) && !OPEN_DEGREE.test(sentence) && !DEGREE_ALTERNATIVE.test(sentence)
   && DEGREE.test(sentence) && (ENROLLED.test(sentence) || HAS_DEGREE.test(sentence));
 
 /** Why someone at this school level cannot meet the sentence, or null when they may. */

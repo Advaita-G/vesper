@@ -140,6 +140,15 @@ async function checkBrowser({ openChromium: open }) {
   }
 }
 
+/** Each company's code picks its own package tool. Without that tool the Builder must skip the company. */
+async function checkPackageTools({ run }) {
+  const replies = await Promise.all(['npm', 'pnpm', 'yarn', 'uv'].map(async (name) => ({ name, reply: await run(name, ['--version']) })));
+  const missing = replies.filter(({ reply }) => reply.code !== 0).map(({ name }) => name);
+  if (missing.length === 0) return good('npm, pnpm, yarn and uv work');
+  const fixes = { npm: 'brew install node', pnpm: 'npm install -g pnpm@10', yarn: 'npm install -g yarn', uv: 'brew install uv' };
+  return bad(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not installed, so Vesper cannot test the code of some companies`, missing.map((name) => fixes[name]).join(' && '));
+}
+
 function checkDisk({ config, freeDisk: free }) {
   const gigabytes = Math.floor(free(config.workDir) / GB);
   return gigabytes >= DISK_NEEDED_GB ? good(`${gigabytes} GB free`)
@@ -191,6 +200,7 @@ const CHECKS = [
   ['Git', checkGit],
   ['GitHub CLI', checkGh],
   ['Browser', checkBrowser],
+  ['Package tools', checkPackageTools],
   ['Disk space', checkDisk],
   ['Power', checkPower],
   ['Sleep', checkSleep],

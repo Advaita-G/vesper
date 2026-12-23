@@ -39,7 +39,7 @@ const issueFinding = (item) => ({
 async function readIssues(get, projectKey, scope) {
   const findings = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const reply = await get('api/issues/search', { componentKeys: projectKey, ...scope, resolved: false, ps: PAGE_SIZE, p: page });
+    const reply = await get('api/issues/search', { componentKeys: projectKey, ...scope, resolved: false, sinceLeakPeriod: true, ps: PAGE_SIZE, p: page });
     const issues = reply.issues ?? [];
     findings.push(...issues.map(issueFinding));
     if (issues.length < PAGE_SIZE) break;
@@ -71,7 +71,7 @@ async function describe(get, projectKey, scope, gate) {
 }
 
 /**
- * Wait for the quality gate of one branch or pull request. Only "OK" is a pass.
+ * Wait for the quality gate of the main branch, or of one other branch or pull request. Only "OK" is a pass.
  * The caller must have finished the analysis of this change first, or an older result could be read.
  */
 export async function waitForGate({

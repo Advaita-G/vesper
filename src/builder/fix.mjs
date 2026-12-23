@@ -48,7 +48,7 @@ const readPrompt = (name) => readFileSync(new URL(`../../prompts/${name}.md`, im
 const isSource = (file) => SOURCE.test(file) && !file.split('/').some((part) => part.startsWith('.'));
 const isConfig = (file) => CONFIG.test(path.basename(file));
 
-/** scan uploads the change, waits until it is analysed and returns { pullRequest } or { branch }. */
+/** scan uploads the change, waits until it is analysed and says where: {} for the main branch, { branch } or { pullRequest }. */
 async function sonarDefault({ config, scan, timeoutMs, ...change }) {
   if (!config?.projectKey) return waitForGate({});
   // Without a new analysis the gate would describe older code.

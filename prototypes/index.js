@@ -250,6 +250,7 @@ function ask(question, { answers, count = '', back = null, done, isBlocking = fa
       if (!isMulti) { for (const one of buttons) one.setAttribute('aria-pressed', String(one.textContent === value)); await save(value); return; }
       if (chosen.has(value)) chosen.delete(value); else chosen.add(value);
       buttons[options.indexOf(value)].setAttribute('aria-pressed', String(chosen.has(value)));
+      fill([...chosen]);
     }),
   }, value));
   const isLong = LONG.has(question.id) || question.from === 'resume';
@@ -261,7 +262,11 @@ function ask(question, { answers, count = '', back = null, done, isBlocking = fa
     asked.set(question.id, question);
     await done();
   });
-  const soFar = !isBlocking && el('div', { className: 'so-far' }, el('h2', {}, 'Your plan so far'), searchWords(answers, question.id));
+  const others = answers.filter((answer) => answer.questionId !== question.id);
+  const plan = (value) => searchWords(value?.length ? [...others, { questionId: question.id, value }] : others, question.id);
+  const soFar = !isBlocking && el('div', { className: 'so-far' }, el('h2', {}, 'Your plan so far'), plan(isMulti || options.length ? [...chosen] : field.value.trim()));
+  const fill = (value) => { if (soFar) $('.search', soFar).replaceWith(plan(value)); };
+  field?.addEventListener('input', () => fill(field.value.trim()));
   show('question', el('form', { onsubmit: submit, noValidate: true },
     (back || count) && el('div', { className: 'question-top' }, back ? button('Back', back, 'text-link') : el('span'), el('span', { className: 'count' }, count)),
     el('h1', {}, field ? el('label', { htmlFor: 'answer' }, question.text) : question.text),
@@ -440,7 +445,7 @@ const dayOf = (date) => new Date(date).toLocaleDateString('en-US', { weekday: 'l
 function searchWords(answers, asking = null) {
   const valueOf = (id) => { const value = answers.find((answer) => answer.questionId === id)?.value; return value === undefined ? null : [value].flat().join(', '); };
   const word = (id, text = valueOf(id)) => {
-    if (id === asking) return el('span', { className: 'gap' }, '\u00a0');
+    if (id === asking) return el('span', { className: 'gap' }, valueOf(id) ? text : '\u00a0');
     return asking ? el('b', { className: 'word' }, text) : el('a', { className: 'word', href: `#/questions/edit/${id}`, title: 'Change this' }, text);
   };
   const inner = (text) => (/^[A-Z][a-z]/.test(text ?? '') ? text[0].toLowerCase() + text.slice(1) : text);
@@ -494,6 +499,14 @@ function nightScreen(run) {
   const seen = new Set(), waiting = [];
   const lanes = () => (phone.matches ? 2 : 3);
   let cases = [], isLoading = null, pump = null, lastWords = null;
+  const told = new Set();
+  /** A closing joke is funny once. After that only the reason stays. */
+  const once = (reason) => {
+    const parts = (reason ?? '').split(/(?<=[.!?])\s+/), last = parts.at(-1);
+    if (parts.length > 1 && told.has(last)) return parts.slice(0, -1).join(' ');
+    told.add(last);
+    return reason;
+  };
 
   show('night', el('header', { className: 'night-top' }, el('div', {}, clock, count), now), water,
     el('footer', { className: 'night-foot' }, el('div', {}, keptTitle, kept),
@@ -536,7 +549,7 @@ function nightScreen(run) {
     const used = new Set([...water.children].map((one) => one.dataset.lane));
     const lane = ['0', '1', '2'].slice(0, lanes()).find((one) => !used.has(one));
     if (lane === undefined) { waiting.unshift(item); return; }
-    const raft = el('li', { 'data-lane': lane }, logo(item.company, phone.matches ? 60 : 84), el('div', {}, el('b', {}, item.company), el('p', {}, isNo(item) ? item.reason : STAYS)));
+    const raft = el('li', { 'data-lane': lane }, logo(item.company, phone.matches ? 60 : 84), el('div', {}, el('b', {}, item.company, !isNo(item) && icon(CHECK)), el('p', {}, isNo(item) ? once(item.reason) : STAYS)));
     water.append(raft);
     setTimeout(() => settle(raft, item), waiting.length > 4 ? 2300 : 4200);
   };
@@ -753,9 +766,14 @@ const desk = (() => {
     return [main && keep(main, 'act'), keep(button(item.email ? 'Read the letter' : 'See why', () => choose(item.id).then(land), main ? 'quiet' : 'main'), 'read')];
   }
 
+  /** The words that decided it, from the job post. A cut quote says so. */
+  const quoted = (text) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}…`);
+  const wordsOf = (item) => item.proof?.status !== 'fixed' && item.decision?.reasons?.find((reason) => reason.quote)?.quote;
+
   const job = (item) => el('li', { className: 'job', 'data-logo': item.id },
     logo(item.job.company, 76), el('div', { className: 'job-name' }, el('h2', {}, item.job.company), el('p', { title: item.job.title }, item.job.title)),
     el('p', { className: 'job-why' }, pitch(item)), item.proof?.status === 'fixed' && counted(item.proof),
+    wordsOf(item) && el('blockquote', { className: 'job-quote' }, quoted(wordsOf(item))),
     el('div', { className: 'actions' }, actions(item)));
 
   function drawShore() {
@@ -770,9 +788,9 @@ const desk = (() => {
         good.length > 0 ? el('ol', { className: 'stand', 'data-count': Math.min(good.length, 4) }, good.map(job))
           : el('div', { className: 'nothing' }, el('p', {}, totals.jobs ? 'Vesper would rather send nothing than send a bad one. You can widen the search and try again.' : 'You can start again tonight.'), link('Set up tonight', '#/tonight', 'main'))),
       no.length > 0 && el('div', { className: 'deep' },
-        el('div', { className: 'deep-top' }, el('h2', {}, `${totals.turnedDown ?? no.length} did not float`), !firstOpen() && good.length > 0 && link('Set up tonight', '#/tonight', 'quiet')),
+        el('div', { className: 'deep-top' }, el('h2', {}, `${plural(totals.turnedDown ?? no.length, 'job')} at ${no.length === 1 ? '1 company' : `${no.length} companies`} did not float`), !firstOpen() && good.length > 0 && link('Set up tonight', '#/tonight', 'quiet')),
         el('div', { className: 'sunk', role: 'group', 'aria-label': 'Companies Vesper turned down' }, no.map((item) => el('button', { type: 'button', 'data-logo': item.id, 'data-keep': `sunk ${item.id}`, 'aria-pressed': String(item === chosen), 'aria-label': item.job.company, title: item.job.company, onclick: () => { sunkId = item.id; draw(); } }, logo(item.job.company, 44)))),
-        chosen && el('p', { className: 'sunk-why', 'aria-live': 'polite' }, el('b', {}, chosen.job.company), el('span', {}, chosen.reason ?? 'It did not match what you asked for.'), button('See the post', () => choose(chosen.id).then(land), 'text-link', { 'data-keep': 'post' })))].filter(Boolean));
+        chosen && el('p', { className: 'sunk-why', 'aria-live': 'polite' }, el('b', {}, chosen.job.company), el('span', {}, chosen.reason ?? 'It did not match what you asked for.'), button(siblings(chosen).length === 1 ? 'See the job' : `See all ${siblings(chosen).length} jobs`, () => choose(chosen.id).then(land), 'text-link', { 'data-keep': 'post' })))].filter(Boolean));
     $('.sunk', shore)?.scrollTo(at, 0);
     tickGoing();
   }
@@ -979,7 +997,7 @@ const desk = (() => {
     const groups = Object.values(Object.groupBy(jobs, ({ quote, reason }) => `${quote}|${reason}`));
     return el('div', { className: 'reading-area no', tabIndex: -1 },
       el('header', {}, el('button', { type: 'button', className: 'back', 'aria-label': 'Back to the list', onclick: () => choose(null) }, icon(LEFT)), logo(item.job.company, 44), el('div', {}, el('h2', { tabIndex: -1 }, item.job.company), el('p', {}, `Vesper turned down ${jobs.length === 1 ? 'this job' : `these ${jobs.length} jobs`}`))),
-      groups.map((group) => el('section', {}, group[0].quote && el('blockquote', {}, group[0].quote), el('p', { className: 'fit' }, group[0].reason ?? 'It did not match what you asked for.'),
+      groups.map((group) => el('section', {}, group[0].quote && el('blockquote', {}, quoted(group[0].quote)), el('p', { className: 'fit' }, group[0].reason ?? 'It did not match what you asked for.'),
         el('ul', { className: 'roles' }, group.map(({ job }) => el('li', {}, el('span', {}, el('b', {}, job.title), job.location && el('span', {}, job.location)), away('Job post', job.url)))))));
   }
 
@@ -1030,7 +1048,7 @@ const desk = (() => {
     for (const node of detail.querySelectorAll('.claim')) node.setAttribute('aria-pressed', String(Number(node.dataset.claim) === claimAt));
     const claim = item.claims?.[claimAt];
     const quotes = item.proof?.status === 'fixed' ? [] : (item.decision?.reasons ?? []).filter((reason) => reason.quote);
-    const inside = [proofOf(item, claim), quotes.length > 0 && el('div', { className: 'proof-in from-post' }, el('h3', {}, 'From their job post'), quotes.map((reason) => el('figure', {}, el('blockquote', {}, reason.quote), el('figcaption', {}, `${reason.text.replace(/[.\s]+$/, '')}.`))))].filter(Boolean);
+    const inside = [proofOf(item, claim), quotes.length > 0 && el('div', { className: 'proof-in from-post' }, el('h3', {}, 'From their job post'), quotes.map((reason) => el('figure', {}, el('blockquote', {}, quoted(reason.quote)), el('figcaption', {}, `${reason.text.replace(/[.\s]+$/, '')}.`))))].filter(Boolean);
     side.hidden = !inside.length;
     side.parentElement.classList.toggle('alone', !inside.length);
     side.replaceChildren(...inside);

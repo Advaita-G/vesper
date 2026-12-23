@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { reviewFix } from '../../src/builder/review.mjs';
 import { waitForGate } from '../../src/builder/sonar.mjs';
 import { TirionError, lastJsonObject, runTirion } from '../../src/builder/tirion.mjs';
+import { makeScan } from '../../src/night/shift.mjs';
 
 const reply = (patch = {}) => ({ code: 0, stdout: '', stderr: '', timedOut: false, ...patch });
 
@@ -141,5 +144,45 @@ describe('waitForGate', () => {
     assert.equal((await waitForGate(setup([gate('NONE')]).options)).status, 'timeout');
     assert.equal((await waitForGate(setup([Object.assign(new Error('no'), { status: 401 })]).options)).status, 'unauthorized');
     assert.deepEqual(await waitForGate({ fetchJson: assert.fail }), { ok: false, status: 'not_configured', findings: [] });
+  });
+});
+
+describe('makeScan', () => {
+  const sonar = { projectKey: 'fixes', organization: 'org', baseUrl: 'https://sonarcloud.io', scanner: 'sonar-scanner' };
+  const makeRepo = () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'vesper-scan-'));
+    const git = (...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { encoding: 'utf8' }).trim();
+    git('init', '-q');
+    mkdirSync(path.join(dir, 'src'));
+    writeFileSync(path.join(dir, 'src/a.js'), 'old\n');
+    writeFileSync(path.join(dir, 'secret.txt'), 'not part of the change');
+    writeFileSync(path.join(dir, 'sonar-project.properties'), 'sonar.exclusions=**');
+    git('add', '-A');
+    git('commit', '-qm', 'base');
+    writeFileSync(path.join(dir, 'src/a.js'), 'new\n');
+    writeFileSync(path.join(dir, 'src/b.js'), 'added\n');
+    return { dir, commit: git('rev-parse', 'HEAD') };
+  };
+  const files = ['src/a.js', 'src/b.js'];
+
+  it('uploads the old files first and the fixed files second, on the main branch', async () => {
+    const uploads = [];
+    const run = async (command, args, options) => {
+      if (command === 'git') return { code: 0, stdout: execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), stderr: '' };
+      const seen = readdirSync(options.cwd, { recursive: true }).filter((name) => /\.\w+$/.test(name)).sort();
+      uploads.push({ args, seen, a: readFileSync(path.join(options.cwd, 'src/a.js'), 'utf8'), token: options.env.SONAR_TOKEN });
+      return { code: 1, stdout: 'QUALITY GATE STATUS: FAILED', stderr: '' };
+    };
+    const safeRun = (...call) => run(...call).catch(() => ({ code: 128, stdout: '', stderr: '' })); // a new file has no old version
+    assert.deepEqual(await makeScan({ sonar, token: 't', run: safeRun })({ ...makeRepo(), files, timeoutMs: 1000 }), {});
+    assert.deepEqual(uploads.map(({ a, seen, token }) => [a, seen, token]), [['old\n', ['src/a.js'], 't'], ['new\n', files, 't']]);
+    assert.ok(uploads.every(({ args }) => !args.some((arg) => arg.includes('sonar.branch.name'))), 'no side branch: the free plan refuses it');
+    const versions = uploads.map(({ args }) => args.find((arg) => arg.startsWith('-Dsonar.projectVersion=')));
+    assert.notEqual(versions[0], versions[1]);
+  });
+
+  it('stops when the scanner gives no verdict', async () => {
+    const run = async (command) => (command === 'git' ? { code: 0, stdout: 'x', stderr: '' } : { code: 2, stdout: '', stderr: 'Not authorized' });
+    await assert.rejects(makeScan({ sonar, token: 't', run })({ ...makeRepo(), files, timeoutMs: 1000 }), /Not authorized/);
   });
 });

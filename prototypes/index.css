@@ -114,7 +114,7 @@ input::placeholder { color: rgba(11, 21, 51, .6); }
 .so-far h2 { font-size: 14px; line-height: 20px; }
 .so-far .search { margin-top: 6px; font-size: 20px; line-height: 32px; }
 .so-far .word { box-shadow: inset 0 -2px rgba(255, 255, 255, .55); }
-.gap { display: inline-block; width: 76px; height: 26px; vertical-align: -5px; border-radius: 6px; background: rgba(255, 255, 255, .3); }
+.gap { display: inline-block; min-width: 76px; min-height: 26px; padding: 0 7px; font-weight: 600; overflow-wrap: anywhere; border-radius: 6px; background: rgba(255, 255, 255, .3); }
 .problem { font-size: 15px; font-weight: 600; }
 .problem:not(:empty) { margin-top: 12px; }
 @media (hover: hover) and (pointer: fine) { .choice:hover { border-color: var(--ink); } }
@@ -192,6 +192,8 @@ mark.lit { background: #fff; box-shadow: 0 0 0 4px #fff; border-radius: 2px; }
 .found-foot { justify-content: space-between; padding: 16px var(--pad); border-top: 1px solid var(--line); }
 .found-foot .quiet { margin-left: -12px; }
 
+.water b svg { width: 20px; height: 20px; margin-left: 8px; vertical-align: -3px; color: #6fe9e2; }
+
 /* The shore: good jobs stand in the light, the rest lie under the waterline. */
 #main:has(.desk[data-view='shore']) { background: none; }
 .desk[data-view='shore'] { display: block; }
@@ -203,19 +205,29 @@ mark.lit { background: #fff; box-shadow: 0 0 0 4px #fff; border-radius: 2px; }
 .shore-top h1:focus { outline: none; }
 .shore-date { flex: none; padding-top: 4px; text-align: right; font-size: 15px; line-height: 22px; }
 .shore-date p { font-size: 14px; line-height: 20px; }
-.stand { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 28px 44px; align-items: end; margin-top: auto; padding: 24px 0 30px; }
+.stand { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 28px 44px; margin-top: auto; padding: 24px 0 30px; }
 .stand[data-count='1'] { grid-template-columns: minmax(0, 560px); margin: auto 0; }
 .stand[data-count='2'] { grid-template-columns: 1.4fr 1fr; }
-.stand[data-count='4'] { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-.job { min-width: 0; }
-.job:not(:first-child) .logo, .stand[data-count='4'] .logo { --logo: 58px !important; }
+.stand[data-count='4'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.job { display: flex; flex-direction: column; min-width: 0; }
+.job .logo { --logo: 64px !important; }
+.job-quote { margin-top: 14px; font-size: 15px; line-height: 22px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.job-quote::before { content: '“'; } .job-quote::after { content: '”'; }
 .job-name { margin-top: 16px; }
 .job h2 { font-size: 22px; line-height: 28px; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .job-name p { font-size: 15px; line-height: 21px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .job-why { margin-top: 12px; font-size: 17px; line-height: 25px; text-wrap: pretty; }
 .job:first-child .job-why { font-size: 19px; line-height: 28px; letter-spacing: -.01em; }
 .job .counted { margin-top: 16px; }
-.job .actions { flex-wrap: wrap; min-height: 44px; margin-top: 18px; }
+.job .actions { flex-wrap: wrap; min-height: 44px; margin-top: auto; padding-top: 20px; }
+/* On the first page the jobs start higher, so Apply shows without scrolling. */
+[data-screen='start'] .air { padding-top: 26px; }
+[data-screen='start'] .stand { margin-top: 0; padding-top: 20px; }
+[data-screen='start'] .job { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-auto-rows: max-content; gap: 0 14px; }
+[data-screen='start'] .job .logo { --logo: 56px !important; }
+[data-screen='start'] .job-name { margin: 0; align-self: center; }
+[data-screen='start'] .job > :nth-child(n + 3) { grid-column: 1 / -1; }
+[data-screen='start'] .job-quote { -webkit-line-clamp: 2; }
 .job .main { min-height: 44px; }
 .going { min-width: 104px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .nothing { padding: 14px 0 40px; }
@@ -403,7 +415,7 @@ body:has([data-view='shore']) .note.leaving { display: none; }
   .choices:has(> :nth-child(5)) { gap: 8px; }
   .choice { min-height: 58px; padding: 14px 16px; font-size: 18px; line-height: 24px; }
   .so-far .search { font-size: 17px; line-height: 27px; }
-  .gap { width: 60px; height: 22px; }
+  .gap { min-width: 60px; }
   .night { padding: 0 12px; }
   .night-top { display: block; padding-top: 20px; }
   .clock { font-size: 48px; line-height: 50px; }
@@ -436,20 +448,23 @@ body:has([data-view='shore']) .note.leaving { display: none; }
   .desk { display: block; }
   .desk > * { height: 100%; }
   .desk[data-view='detail'] .list { display: none; }
-  .air { padding-top: 20px; }
+  /* One scroll for the whole page, so the turned-down jobs never cover a good one. */
+  .shore { display: flex; flex-direction: column; overflow: hidden auto; }
+  .shore .air { flex: 1 0 auto; overflow: visible; padding-top: 20px; }
+  .shore .counted, .job-quote { display: none; }
   .shore-top { display: block; }
   .shore-top h1 { font-size: 26px; line-height: 32px; }
   .shore-date { display: flex; flex-wrap: wrap; gap: 0 10px; padding-top: 4px; text-align: left; font-size: 14px; line-height: 20px; }
-  .shore .stand { display: block; margin-top: 0; padding: 6px 0 12px; }
-  .job { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 14px; padding: 16px 0; }
+  .shore .stand { display: block; margin-top: 0; padding: 2px 0 8px; }
+  .shore .job { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 14px; padding: 12px 0; }
   .shore .job .logo { --logo: 48px !important; }
   .job-name { margin: 0; align-self: center; }
   .job h2 { font-size: 18px; line-height: 23px; }
   .job-name p { font-size: 15px; line-height: 20px; }
   .job > :nth-child(n + 3) { grid-column: 1 / -1; }
   .job .job-why { font-size: 16px; line-height: 23px; }
-  .job:first-child .job-why { font-size: 17px; line-height: 25px; }
-  .job .actions { margin-top: 12px; }
+  .job .job-why { margin-top: 8px; }
+  .job .actions { margin-top: 0; padding-top: 10px; }
   .job .main { min-width: 104px; }
   .deep { padding: 14px 20px 12px; }
   .deep .quiet { min-height: 40px; }

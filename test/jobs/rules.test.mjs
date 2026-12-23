@@ -25,6 +25,7 @@ const student = profileOf({
 const turnedDown = [
   ['age', 'You must be at least 18 years old.', 'f_q_age'],
   ['enrolment', "Currently pursuing a Bachelor's degree in Computer Science", 'f_q_grade'],
+  ['a related field still requires enrolment', 'You must be enrolled in a PhD program in computer science (or related field).', 'f_q_grade'],
   ['a degree', 'You have a Bachelor\u2019s degree in math.', 'f_q_grade'],
   ['a graduation window', 'Expected graduation between December 2026 and June 2027', 'f_q_grade'],
   ['experience', 'You have three years of experience with Go.', 'f_q_experience_years'],
@@ -61,6 +62,13 @@ describe('hardRules turns down', () => {
 });
 
 describe('hardRules asks', () => {
+  it('still asks about on-site work when experience can replace a degree', () => {
+    const post = job('Currently pursuing a degree in Computer Science, or have equivalent hands-on experience\nAble to work in person from our Toronto office');
+    const result = hardRules(post, profileOf({ q_grade: 'High school, class of 2030' }));
+    assert.equal(result.verdict, 'unknown');
+    assert.deepEqual(result.unknowns.map((q) => q.id), ['q_remote']);
+  });
+
   const missing = [
     ['q_age', 'Applicants must be 18 or older.'],
     ['q_school_level', 'Must be enrolled in a university degree program.'],
@@ -97,6 +105,8 @@ describe('hardRules leaves alone', () => {
     'Nice to have\n3+ years of experience with Go\nYou must be 18 or older',
     'Bonus: 2 years of experience.',
     'Bachelor\'s degree or equivalent experience required.',
+    'Currently pursuing a degree in Computer Science, Software Engineering, or a related field, or have equivalent hands-on experience',
+    'Pursuing a degree in physics or related discipline, or equivalent practical experience.',
     'Open to high school and college students.',
     'We were founded by university students who have 10 years of experience.',
     'You will learn from engineers with 10 years of experience.',

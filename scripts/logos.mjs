@@ -34,6 +34,7 @@ await Promise.all(companies.map(async ({ name }) => {
   const bytes = await firstPng([
     `https://www.google.com/s2/favicons?domain=${SITES[id]}&sz=128`,
     `https://${SITES[id]}/apple-touch-icon.png`, `https://www.${SITES[id]}/apple-touch-icon.png`, `https://${SITES[id]}/favicon-96x96.png`,
+    `https://${SITES[id]}/apple-icon.png`, `https://${SITES[id]}/assets/apple-touch-icon.png`,
   ]);
   if (!bytes) { missing.push(name); return; }
   writeFileSync(new URL(`prototypes/logos/${id}.png`, root), bytes);
