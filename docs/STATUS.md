@@ -11,7 +11,8 @@ A trial with a made-up student, real job boards, real Claude and real Tirion. No
 - In `exa-labs/exa-js`, Tirion wrote a failing test and a fix for a wrong record count in CSV imports. The project's own tests passed, the test failed again without the fix, and Codex would merge it.
 - That run was killed in the middle of the bug fix and started again with `--resume`. It went on from its checkpoint.
 - The plug test was recorded again on Dec 23. The program was stopped with `kill -9` while Tirion wrote the fix, then started with `--resume`. The bug, the failing test and the locked test were not done twice. The fix passed Exa's full test suite. The log is in [`runs/plug-test`](../runs/plug-test/timeline.md).
-- At the end of that run Vesper did not count the fix, because SonarQube is not connected yet. That is the rule working: no pass, no claim.
+- At the end of that run Vesper did not count the fix, because the project for the night's fixes was not connected. That is the rule working: no pass, no claim.
+- SonarQube Cloud checks this repo. The first scan found 25 issues. Tirion fixed them, and the quality gate passes on `main` with 0 open issues.
 - A real form from Semgrep had a question made to catch bots. Vesper left it open and asked the person.
 - A resume PDF was uploaded in the browser and its facts were read.
 
@@ -23,8 +24,8 @@ A trial with a made-up student, real job boards, real Claude and real Tirion. No
 
 ## Not done yet
 
-- SonarQube Cloud projects: one for this repo and one for the night's fixes.
-- The unattended night of 6 hours or more. A real one started on Dec 23 at 9:17 AM Pacific and has its stop time at 3:45 PM, which is after submissions close. Its log goes in `runs/` when it ends.
+- The second SonarQube Cloud project, for the night's fixes. Until it is connected, Vesper counts no fix.
+- The unattended night of 6 hours or more. A real one started on Dec 23 at 9:17 AM Pacific and has its stop time at 3:45 PM, which is after submissions close. [`runs/night-1`](../runs/night-1/timeline.md) holds the log so far. The full log replaces it when the night ends.
 - The posts and the feedback form.
 
 ## Known limits

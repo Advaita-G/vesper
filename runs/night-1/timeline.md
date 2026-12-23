@@ -1,0 +1,294 @@
+# Night 20261223171706-be63a7
+
+- Start: 2026-12-23T17:17:06.727Z
+- End: 2026-12-23T17:52:07.116Z (running)
+- Why it ended: it has not finished
+- Unattended hours: 0.58
+- Restarts: 0
+- AI calls: 47
+- Job posts: 123 turned down, 4 needs answer, 11 found, 2 ready
+- Signs of life: 7 heartbeats
+
+Names, email addresses, phone numbers, home folders and profile text became "[removed]" or "~". Silent gaps of more than 11 minutes do not count as unattended hours.
+
+## Timeline (UTC)
+
+- `2026-12-23 17:17:06` **shift**: started
+- `2026-12-23 17:17:14` **scout** scan:1:read: done: 18 internships at 8 of 8 companies in 8 s
+- `2026-12-23 17:17:16` **model** (scout) scan:1:sort:1: ok in 2 s
+- `2026-12-23 17:17:16` **scan** (scout) scan:1:sort:1: done: 18 open internships, 0 left out in 2 s
+- `2026-12-23 17:17:29` **model** (picker) scan:1:pick:1: ok in 13 s
+- `2026-12-23 17:17:29` **scan** (picker) scan:1:pick:1: running: one more question in 13 s
+- `2026-12-23 17:17:44` **model** (picker) scan:1:pick:2: ok in 15 s
+- `2026-12-23 17:17:44` **scan** (picker) scan:1:pick:2: running: one more question in 15 s
+- `2026-12-23 17:17:50` **model** (picker) scan:1:pick:3: ok in 5 s
+- `2026-12-23 17:17:50` **picker** (Semgrep): finalist
+- `2026-12-23 17:17:50` **picker** (Ramp): finalist
+- `2026-12-23 17:17:50` **picker** (Ramp): finalist
+- `2026-12-23 17:17:50` **picker** (Modal): turned_down
+- `2026-12-23 17:17:50` **picker** (Notion): turned_down
+- `2026-12-23 17:17:50` **picker** (Notion): turned_down
+- `2026-12-23 17:17:50` **picker** (Notion): turned_down
+- `2026-12-23 17:17:50` **picker** (Notion): turned_down
+- `2026-12-23 17:17:50` **picker** (Socket): turned_down
+- `2026-12-23 17:17:50` **picker** (Sierra): turned_down
+- `2026-12-23 17:17:50` **picker** (Exa): turned_down
+- `2026-12-23 17:17:50` **picker** (Steel): turned_down
+- `2026-12-23 17:17:50` **picker** (Sierra): turned_down
+- `2026-12-23 17:17:50` **picker** (Sierra): turned_down
+- `2026-12-23 17:17:50` **picker** (Sierra): turned_down
+- `2026-12-23 17:17:50` **picker** (Ramp): found
+- `2026-12-23 17:17:50` **picker** (Ramp): found
+- `2026-12-23 17:17:50` **picker** (Ramp): found
+- `2026-12-23 17:17:50` **scan** (picker) scan:1:pick:3: done: 3 finalists, 12 turned down, 0 open questions, 3 in reserve, 0 answers that did not hold up in 6 s
+- `2026-12-23 17:17:55` **repos** (Semgrep) repos:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987: done: 4 usable repos in 5 s
+- `2026-12-23 17:17:58` **model** (Semgrep, builder) choose:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1: ok in 3 s
+- `2026-12-23 17:17:59` **repos** (Semgrep, builder) choose:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1: done: semgrep/semgrep-vscode first in 3 s
+- `2026-12-23 17:18:12` **builder** (Semgrep) build:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1: failed: the "test" script uses a test runner Vesper does not know in 14 s
+- `2026-12-23 17:18:14` **form** (Semgrep) form:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987: done: 37 fields in 2 s
+- `2026-12-23 17:18:40` **model** (Semgrep, writer) write:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1.1:1: ok in 26 s
+- `2026-12-23 17:18:40` **writer** (Semgrep, writer) write:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1.1:1: done: 9 claims in 26 s
+- `2026-12-23 17:18:44` **model** (Semgrep, checker) check:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1.1:1: ok in 4 s
+- `2026-12-23 17:18:44` **checker** (Semgrep, checker) check:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1.1:1: done: no problems in 4 s
+- `2026-12-23 17:18:46` **form** (Semgrep) fill:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:1.1: done: 3 of 37 fields filled in 2 s
+- `2026-12-23 17:18:47` **repos** (Ramp) repos:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74: done: 1 usable repos in 1 s
+- `2026-12-23 17:18:49` **builder** (Ramp) build:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:1: failed: install with uv failed: exit code 2: Using CPython 3.14.2 interpreter at: /usr/local/bin/python3 | Creating virtual environment at: .venv | error: Distribution `nuitka==4.1.3 @ registry+https://pypi.org/simple` can't be installed because it is marked as `--no-build` but has no binary distribution in 2 s
+- `2026-12-23 17:18:51` **form** (Ramp) form:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74: done: 19 fields in 2 s
+- `2026-12-23 17:19:13` **model** (Ramp, writer) write:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:1.1:1: ok in 22 s
+- `2026-12-23 17:19:13` **writer** (Ramp, writer) write:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:1.1:1: done: 10 claims in 22 s
+- `2026-12-23 17:19:17` **model** (Ramp, checker) check:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:1.1:1: ok in 4 s
+- `2026-12-23 17:19:17` **checker** (Ramp, checker) check:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:1.1:1: done: no problems in 5 s
+- `2026-12-23 17:19:26` **form** (Ramp) fill:ashby:ramp:a13ae586-f4cb-4385-8822-c42b9b54ed74:1.1: done: 6 of 19 fields filled in 8 s
+- `2026-12-23 17:19:27` **repos** (Ramp) repos:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04: done: 1 usable repos in 1 s
+- `2026-12-23 17:19:28` **builder** (Ramp) build:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1: failed: Vesper already looked at this company's code tonight and found no fix
+- `2026-12-23 17:19:29` **form** (Ramp) form:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04: done: 20 fields in 2 s
+- `2026-12-23 17:19:48` **model** (Ramp, writer) write:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.1:1: ok in 18 s
+- `2026-12-23 17:19:48` **writer** (Ramp, writer) write:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.1:1: done: 10 claims in 18 s
+- `2026-12-23 17:19:54` **model** (Ramp, checker) check:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.1:1: ok in 6 s
+- `2026-12-23 17:19:54` **checker** (Ramp, checker) check:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.1:1: done: 1 problems, back to the Writer in 6 s
+- `2026-12-23 17:20:15` **model** (Ramp, writer) write:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.2:1: ok in 21 s
+- `2026-12-23 17:20:15` **writer** (Ramp, writer) write:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.2:1: done: 9 claims in 22 s
+- `2026-12-23 17:20:19` **model** (Ramp, checker) check:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.2:1: ok in 3 s
+- `2026-12-23 17:20:19` **checker** (Ramp, checker) check:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.2:1: done: no problems in 3 s
+- `2026-12-23 17:20:26` **form** (Ramp) fill:ashby:ramp:acf6b28d-767f-483f-8ff2-114620cd7e04:1.2: done: 6 of 20 fields filled in 7 s
+- `2026-12-23 17:20:32` **scout** scan:2:read: done: 12 internships at 8 of 8 companies in 6 s
+- `2026-12-23 17:20:34` **model** (scout) scan:2:sort:1: ok in 1 s
+- `2026-12-23 17:20:34` **scan** (scout) scan:2:sort:1: done: 12 open internships, 0 left out in 2 s
+- `2026-12-23 17:20:42` **model** (picker) scan:2:pick:1: ok in 8 s
+- `2026-12-23 17:20:42` **scan** (picker) scan:2:pick:1: running: one more question in 8 s
+- `2026-12-23 17:20:46` **model** (picker) scan:2:pick:2: ok in 4 s
+- `2026-12-23 17:20:46` **picker** (Hex): turned_down
+- `2026-12-23 17:20:46` **picker** (Hex): turned_down
+- `2026-12-23 17:20:46` **picker** (ClickHouse): turned_down
+- `2026-12-23 17:20:46` **picker** (Brex): turned_down
+- `2026-12-23 17:20:47` **picker** (Brex): turned_down
+- `2026-12-23 17:20:47` **picker** (Scale AI): turned_down
+- `2026-12-23 17:20:47` **picker** (Scale AI): turned_down
+- `2026-12-23 17:20:47` **picker** (Perplexity): turned_down
+- `2026-12-23 17:20:47` **picker** (Perplexity): turned_down
+- `2026-12-23 17:20:47` **picker** (Perplexity): turned_down
+- `2026-12-23 17:20:47` **picker** (Pika): turned_down
+- `2026-12-23 17:20:47` **picker** (Labelbox): turned_down
+- `2026-12-23 17:20:47` **scan** (picker) scan:2:pick:2: done: 0 finalists, 12 turned down, 0 open questions, 0 in reserve, 0 answers that did not hold up in 4 s
+- `2026-12-23 17:20:54` **scout** scan:3:read: done: 0 internships at 7 of 8 companies in 8 s
+- `2026-12-23 17:21:02` **scout** scan:4:read: done: 0 internships at 7 of 8 companies in 8 s
+- `2026-12-23 17:21:10` **scout** scan:5:read: done: 0 internships at 8 of 8 companies in 8 s
+- `2026-12-23 17:21:18` **scout** scan:6:read: done: 0 internships at 8 of 8 companies in 8 s
+- `2026-12-23 17:21:26` **scout** scan:7:read: done: 32 internships at 8 of 8 companies in 9 s
+- `2026-12-23 17:21:28` **model** (scout) scan:7:sort:1: ok in 1 s
+- `2026-12-23 17:21:28` **scan** (scout) scan:7:sort:1: done: 32 open internships, 0 left out in 2 s
+- `2026-12-23 17:21:35` **model** (picker) scan:7:pick:1: ok in 6 s
+- `2026-12-23 17:21:35` **scan** (picker) scan:7:pick:1: running: one more question in 6 s
+- `2026-12-23 17:21:43` **model** (picker) scan:7:pick:2: ok in 8 s
+- `2026-12-23 17:21:43` **scan** (picker) scan:7:pick:2: running: one more question in 8 s
+- `2026-12-23 17:21:51` **model** (picker) scan:7:pick:3: ok in 8 s
+- `2026-12-23 17:21:51` **scan** (picker) scan:7:pick:3: running: one more question in 8 s
+- `2026-12-23 17:21:58` **model** (picker) scan:7:pick:4: ok in 8 s
+- `2026-12-23 17:21:58` **scan** (picker) scan:7:pick:4: running: one more question in 8 s
+- `2026-12-23 17:22:06` **model** (picker) scan:7:pick:5: ok in 7 s
+- `2026-12-23 17:22:06` **picker** (Figma): finalist
+- `2026-12-23 17:22:06` **picker** (Stripe): finalist
+- `2026-12-23 17:22:06` **picker** (Stripe): finalist
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Figma): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Databricks): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Stripe): turned_down
+- `2026-12-23 17:22:06` **picker** (Figma): turned_down
+- `2026-12-23 17:22:06` **picker** (Figma): turned_down
+- `2026-12-23 17:22:06` **picker** (Figma): turned_down
+- `2026-12-23 17:22:06` **picker** (Figma): found
+- `2026-12-23 17:22:06` **scan** (picker) scan:7:pick:5: done: 3 finalists, 28 turned down, 0 open questions, 1 in reserve, 0 answers that did not hold up in 8 s
+- `2026-12-23 17:22:09` **repos** (Figma) repos:greenhouse:figma:6143238004: done: 2 usable repos in 3 s
+- `2026-12-23 17:22:13` **model** (Figma, builder) choose:greenhouse:figma:6143238004:1: ok in 4 s
+- `2026-12-23 17:22:13` **repos** (Figma, builder) choose:greenhouse:figma:6143238004:1: done: figma/code-connect first in 4 s
+- `2026-12-23 17:22:15` **builder** (Figma) build:greenhouse:figma:6143238004:1: failed: no lockfile Vesper knows (npm, pnpm, yarn, uv or pip requirements) in 1 s
+- `2026-12-23 17:22:17` **form** (Figma) form:greenhouse:figma:6143238004: done: 22 fields in 2 s
+- `2026-12-23 17:22:43` **model** (Figma, writer) write:greenhouse:figma:6143238004:1.1:1: ok in 26 s
+- `2026-12-23 17:22:43` **writer** (Figma, writer) write:greenhouse:figma:6143238004:1.1:1: done: 10 claims in 26 s
+- `2026-12-23 17:22:45` **model** (Figma, checker) check:greenhouse:figma:6143238004:1.1:1: ok in 2 s
+- `2026-12-23 17:22:45` **checker** (Figma, checker) check:greenhouse:figma:6143238004:1.1:1: done: no problems in 2 s
+- `2026-12-23 17:22:52` **form** (Figma) fill:greenhouse:figma:6143238004:1.1: done: 6 of 22 fields filled in 7 s
+- `2026-12-23 17:23:01` **repos** (Stripe) repos:greenhouse:stripe:8128745: done: 15 usable repos in 10 s
+- `2026-12-23 17:23:05` **model** (Stripe, builder) choose:greenhouse:stripe:8128745:1: ok in 4 s
+- `2026-12-23 17:23:05` **repos** (Stripe, builder) choose:greenhouse:stripe:8128745:1: done: stripe/[removed]-stripe-js first in 4 s
+- `2026-12-23 17:23:08` **builder** (Stripe) build:greenhouse:stripe:8128745:1: failed: install with yarn failed: exit code 1: yarn install v1.22.22 | info Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command. | | error Error: EPERM: operation not permitted, open '~/package.json' in 2 s
+- `2026-12-23 17:23:10` **form** (Stripe) form:greenhouse:stripe:8128745: done: 1 fields in 2 s
+- `2026-12-23 17:23:24` **model** (Stripe, writer) write:greenhouse:stripe:8128745:1.1:1: ok in 14 s
+- `2026-12-23 17:23:25` **writer** (Stripe, writer) write:greenhouse:stripe:8128745:1.1:1: done: 10 claims in 15 s
+- `2026-12-23 17:23:28` **model** (Stripe, checker) check:greenhouse:stripe:8128745:1.1:1: ok in 3 s
+- `2026-12-23 17:23:28` **checker** (Stripe, checker) check:greenhouse:stripe:8128745:1.1:1: done: no problems in 4 s
+- `2026-12-23 17:23:32` **form** (Stripe) fill:greenhouse:stripe:8128745:1.1: done: 1 of 1 fields filled in 4 s
+- `2026-12-23 17:23:43` **repos** (Stripe) repos:greenhouse:stripe:8332681: done: 15 usable repos in 11 s
+- `2026-12-23 17:23:49` **model** (Stripe, builder) choose:greenhouse:stripe:8332681:1: ok in 6 s
+- `2026-12-23 17:23:50` **repos** (Stripe, builder) choose:greenhouse:stripe:8332681:1: done: stripe/[removed]-stripe-js first in 6 s
+- `2026-12-23 17:23:52` **builder** (Stripe) build:greenhouse:stripe:8332681:1: failed: install with yarn failed: exit code 1: yarn install v1.22.22 | info Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command. | | error Error: EPERM: operation not permitted, open '~/package.json' in 2 s
+- `2026-12-23 17:23:54` **form** (Stripe) form:greenhouse:stripe:8332681: done: 1 fields in 2 s
+- `2026-12-23 17:24:12` **model** (Stripe, writer) write:greenhouse:stripe:8332681:1.1:1: ok in 18 s
+- `2026-12-23 17:24:12` **writer** (Stripe, writer) write:greenhouse:stripe:8332681:1.1:1: done: 10 claims in 18 s
+- `2026-12-23 17:24:19` **model** (Stripe, checker) check:greenhouse:stripe:8332681:1.1:1: ok in 7 s
+- `2026-12-23 17:24:20` **checker** (Stripe, checker) check:greenhouse:stripe:8332681:1.1:1: done: no problems in 7 s
+- `2026-12-23 17:24:26` **form** (Stripe) fill:greenhouse:stripe:8332681:1.1: done: 1 of 1 fields filled in 6 s
+- `2026-12-23 17:24:35` **scout** scan:8:read: done: 17 internships at 7 of 8 companies in 9 s
+- `2026-12-23 17:24:40` **model** (scout) scan:8:sort:1: ok in 5 s
+- `2026-12-23 17:24:40` **scan** (scout) scan:8:sort:1: done: 17 open internships, 0 left out in 5 s
+- `2026-12-23 17:24:53` **model** (picker) scan:8:pick:1: ok in 12 s
+- `2026-12-23 17:24:53` **scan** (picker) scan:8:pick:1: running: one more question in 12 s
+- `2026-12-23 17:25:07` **model** (picker) scan:8:pick:2: ok in 14 s
+- `2026-12-23 17:25:07` **scan** (picker) scan:8:pick:2: running: one more question in 14 s
+- `2026-12-23 17:25:14` **model** (picker) scan:8:pick:3: ok in 7 s
+- `2026-12-23 17:25:15` **picker** (Datadog): turned_down
+- `2026-12-23 17:25:15` **picker** (Datadog): turned_down
+- `2026-12-23 17:25:15` **picker** (Datadog): turned_down
+- `2026-12-23 17:25:15` **picker** (MongoDB): turned_down
+- `2026-12-23 17:25:15` **picker** (MongoDB): turned_down
+- `2026-12-23 17:25:15` **picker** (MongoDB): turned_down
+- `2026-12-23 17:25:15` **picker** (MongoDB): turned_down
+- `2026-12-23 17:25:15` **picker** (MongoDB): turned_down
+- `2026-12-23 17:25:15` **picker** (Cloudflare): turned_down
+- `2026-12-23 17:25:15` **picker** (Cloudflare): turned_down
+- `2026-12-23 17:25:15` **picker** (Cloudflare): turned_down
+- `2026-12-23 17:25:15` **picker** (Cloudflare): turned_down
+- `2026-12-23 17:25:15` **picker** (Datadog): turned_down
+- `2026-12-23 17:25:15` **picker** (MongoDB): turned_down
+- `2026-12-23 17:25:15` **picker** (MongoDB): turned_down
+- `2026-12-23 17:25:15` **picker** (Cloudflare): found
+- `2026-12-23 17:25:15` **picker** (Cloudflare): found
+- `2026-12-23 17:25:15` **scan** (picker) scan:8:pick:3: done: 0 finalists, 15 turned down, 0 open questions, 2 in reserve, 0 answers that did not hold up in 8 s
+- `2026-12-23 17:25:24` **scout** scan:9:read: done: 16 internships at 7 of 8 companies in 9 s
+- `2026-12-23 17:25:28` **model** (scout) scan:9:sort:1: ok in 4 s
+- `2026-12-23 17:25:29` **scan** (scout) scan:9:sort:1: done: 16 open internships, 0 left out in 5 s
+- `2026-12-23 17:25:44` **model** (picker) scan:9:pick:1: ok in 16 s
+- `2026-12-23 17:25:45` **scan** (picker) scan:9:pick:1: running: one more question in 16 s
+- `2026-12-23 17:25:55` **model** (picker) scan:9:pick:2: ok in 10 s
+- `2026-12-23 17:25:55` **scan** (picker) scan:9:pick:2: running: one more question in 11 s
+- `2026-12-23 17:26:01` **model** (picker) scan:9:pick:3: ok in 6 s
+- `2026-12-23 17:26:01` **picker** (Duolingo): turned_down
+- `2026-12-23 17:26:01` **picker** (Duolingo): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Verkada): turned_down
+- `2026-12-23 17:26:01` **picker** (Samsara): turned_down
+- `2026-12-23 17:26:01` **picker** (Samsara): turned_down
+- `2026-12-23 17:26:01` **picker** (Duolingo): found
+- `2026-12-23 17:26:01` **picker** (Duolingo): found
+- `2026-12-23 17:26:01` **picker** (Duolingo): found
+- `2026-12-23 17:26:01` **scan** (picker) scan:9:pick:3: done: 0 finalists, 13 turned down, 0 open questions, 3 in reserve, 0 answers that did not hold up in 6 s
+- `2026-12-23 17:26:11` **scout** scan:10:read: done: 45 internships at 2 of 4 companies in 10 s
+- `2026-12-23 17:26:13` **model** (scout) scan:10:sort:1: ok in 2 s
+- `2026-12-23 17:26:14` **scan** (scout) scan:10:sort:1: done: 45 open internships, 0 left out in 2 s
+- `2026-12-23 17:26:27` **model** (picker) scan:10:pick:1: ok in 13 s
+- `2026-12-23 17:26:27` **scan** (picker) scan:10:pick:1: running: one more question in 13 s
+- `2026-12-23 17:26:38` **model** (picker) scan:10:pick:2: ok in 11 s
+- `2026-12-23 17:26:39` **scan** (picker) scan:10:pick:2: running: one more question in 12 s
+- `2026-12-23 17:26:45` **model** (picker) scan:10:pick:3: ok in 6 s
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:45` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): turned_down
+- `2026-12-23 17:26:46` **picker** (Palantir): found
+- `2026-12-23 17:26:46` **picker** (Palantir): found
+- `2026-12-23 17:26:46` **scan** (picker) scan:10:pick:3: done: 0 finalists, 43 turned down, 0 open questions, 2 in reserve, 0 answers that did not hold up in 7 s
+- `2026-12-23 17:26:47` **builder** (Semgrep) build:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:2: failed: no lockfile Vesper knows (npm, pnpm, yarn, uv or pip requirements) in 1 s
+- `2026-12-23 17:26:51` **builder** (Semgrep, builder) baseline: done
+- `2026-12-23 17:28:36` **builder** (Semgrep) build:ashby:semgrep:8e64dc7f-e925-4361-86d5-b01ee518c987:3: failed: Tirion found no bug that meets the bar in 109 s
+- `2026-12-23 17:29:05` **builder** (Figma, builder) baseline: done
+- `2026-12-23 17:31:51` **builder** (Figma, builder) find_bug: done
+- `2026-12-23 17:31:55` **builder** (Figma, builder) test_fails_first: done
+- `2026-12-23 17:31:58` **builder** (Figma, builder) not_reported: done
+- `2026-12-23 17:31:58` **builder** (Figma, builder) lock_test: done
+- `2026-12-23 17:34:25` **builder** (Figma, builder) fix_bug: done
+- `2026-12-23 17:34:25` **builder** (Figma, builder) fix_scope: done
+- `2026-12-23 17:34:27` **builder** (Figma, builder) fix_passes: done
+- `2026-12-23 17:34:38` **builder** (Figma, builder) full_suite: done
+- `2026-12-23 17:34:41` **builder** (Figma, builder) type_check: done
+- `2026-12-23 17:34:49` **builder** (Figma, builder) fails_without_fix: done
+- `2026-12-23 17:38:23` **builder** (Figma) build:greenhouse:figma:6143238004:2: failed: codex would not merge this change in 586 s
+- `2026-12-23 17:38:32` **builder** (Stripe) build:greenhouse:stripe:8128745:2: failed: install with yarn failed: exit code 1: yarn install v1.22.22 | info Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command. | | error Error: EPERM: operation not permitted, open '~/package.json' in 6 s
+- `2026-12-23 17:38:36` **builder** (Stripe) build:greenhouse:stripe:8128745:3: failed: no lockfile Vesper knows (npm, pnpm, yarn, uv or pip requirements) in 3 s
+- `2026-12-23 17:38:36` **wait**: every board was read; waiting before the next look for new posts

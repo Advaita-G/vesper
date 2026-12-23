@@ -6,6 +6,8 @@
 
 Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift).
 
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Advaita-G_vesper&metric=alert_status)](https://sonarcloud.io/project/overview?id=Advaita-G_vesper)
+
 ## What the agents do
 
 Five agents run on [Omega](https://github.com/future-agi/omega). Each has one job.
@@ -27,6 +29,10 @@ Five agents run on [Omega](https://github.com/future-agi/omega). Each has one jo
 - **It survives a crash.** Omega saves every step. `--resume` goes on from the last saved step. [See the log of a real kill and restart](runs/plug-test/timeline.md).
 - **It has limits.** A stop time, a maximum number of AI calls, and a sandbox for other people's code.
 - **It says what failed.** Failures are in the log and on the page.
+
+## The quality gate
+
+Our first [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Advaita-G_vesper) scan of this repo found 25 issues, one of them a path traversal blocker. Tirion fixed them in two sessions. The scan now shows 0 open issues and the gate passes on `main`.
 
 ## Run it
 
