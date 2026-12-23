@@ -26,7 +26,6 @@ A trial with a made-up student, real job boards, real Claude and real Tirion. No
 
 - The second SonarQube Cloud project, for the night's fixes. Until it is connected, Vesper counts no fix.
 - The unattended night of 6 hours or more. A real one started on Dec 23 at 9:17 AM Pacific and has its stop time at 3:45 PM, which is after submissions close. [`runs/night-1`](../runs/night-1/timeline.md) holds the log so far. The full log replaces it when the night ends.
-- The posts and the feedback form.
 
 ## Known limits
 

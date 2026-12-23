@@ -4,6 +4,10 @@
 
 > Do not tell them you can code. Send the fix.
 
+**[Watch the demo, 2 minutes](https://youtu.be/coWrS2A8PJo)**
+
+[![The morning page: two applications are ready, and 123 jobs did not float](docs/images/morning.jpg)](https://youtu.be/coWrS2A8PJo)
+
 Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift).
 
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Advaita-G_vesper&metric=alert_status)](https://sonarcloud.io/project/overview?id=Advaita-G_vesper)
@@ -57,6 +61,7 @@ Make the public log, with private details removed: `node src/night/export-log.mj
 ## More
 
 - [What works today](docs/STATUS.md)
+- [A morning report, with what went wrong](docs/MORNING.md)
 - [How it was built, and with which AI tools](docs/BUILD_LOG.md)
 - [Setup and demo guide](docs/DEMO.md)
 - [Architecture](docs/ARCHITECTURE.md) and [spec](docs/SPEC.md)
