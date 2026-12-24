@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkSandbox, runProcess } from './builder/sandbox.mjs';
+import { patchProject } from './builder/sonar.mjs';
 import { runTirion } from './builder/tirion.mjs';
 import { loadConfig, readConfig } from './night/config.mjs';
 import { childEnv } from './night/model.mjs';
@@ -176,7 +177,7 @@ function checkProfile({ config, isProfileReady }) {
   }
 }
 
-async function checkSonar({ config, run, env, isTokenValid: validate }) {
+export async function checkSonar({ config, run = runCommand, env = process.env, isTokenValid: validate = isTokenValid, getProject = patchProject }) {
   const { sonar } = config;
   if (!sonar) return bad('there are no "sonar" settings, so no fix can be accepted. Copy them from the example into vesper.config.json', 'cat vesper.config.example.json');
   const token = env[sonar.tokenEnv];
@@ -185,8 +186,14 @@ async function checkSonar({ config, run, env, isTokenValid: validate }) {
   if (scanner.code !== 0) return bad(`${sonar.scanner} is not installed`, 'brew install sonar-scanner');
   try {
     const isValid = await validate(sonar.baseUrl, token);
-    return isValid ? good(sonar.projectKey) : bad(`SonarQube refused the token in ${sonar.tokenEnv}. Make a new one`, `export ${sonar.tokenEnv}="your token"`);
+    if (!isValid) return bad(`SonarQube refused the token in ${sonar.tokenEnv}. Make a new one`, `export ${sonar.tokenEnv}="your token"`);
+    const project = await getProject(sonar, token);
+    if (project?.key !== sonar.projectKey || project.qualifier !== 'TRK' || (sonar.organization && sonar.organization !== project.organization)) {
+      return bad('the SonarQube project or organization does not match the patch settings', 'open vesper.config.json');
+    }
+    return good(sonar.projectKey);
   } catch (error) {
+    if ([401, 403, 404].includes(error.status)) return bad('the SonarQube patch project is missing or inaccessible', 'open vesper.config.json');
     return bad(`${sonar.baseUrl} did not answer: ${error.message}. Check the internet connection`, `curl -I ${sonar.baseUrl}`);
   }
 }
@@ -221,6 +228,7 @@ export async function runDoctor({ config, deps = {}, onResult = () => {} }) {
   const context = { ...DEFAULT_DEPS, ...deps, config };
   const results = [];
   for (const entry of CHECKS) {
+    if (entry[1] === checkCodex && config.builder.reviewer !== 'codex') continue;
     const result = await runCheck(entry, context);
     results.push(result);
     onResult(result);

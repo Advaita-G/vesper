@@ -162,6 +162,7 @@ export function makeWorld({ dir, world, answers = {}, hangAt = null, fields = ()
       scoutJobs,
       sandboxAvailable: async () => true,
       chooseRepo: async (org) => repos(org).map((name) => ({ name: `${org}/${name}`, url: `https://github.com/${org}/${name}.git`, language: 'JavaScript', score: 1 })),
+      checkSonar: async () => ({ ok: true }),
       builder: builderFakes(track),
       stopLeftovers: async () => {},
       readForm: async (job) => fields(job),

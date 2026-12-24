@@ -1,0 +1,74 @@
+diff --git a/src/websets/imports.ts b/src/websets/imports.ts
+index a0a86bb..3f57b9f 100644
+--- a/src/websets/imports.ts
++++ b/src/websets/imports.ts
+@@ -132,7 +132,12 @@ export class ImportsClient extends WebsetsBaseClient {
+     const sizeInBytes = csvBytes.byteLength;
+     const sizeInMB = Math.max(1, Math.ceil(sizeInBytes / (1024 * 1024)));
+ 
+-    const lines = csvText.split("\n").filter((line) => line.trim().length > 0);
++    // Empty the quoted fields first, as their line breaks do not end a record.
++    // A quote only opens a field at its start: in `5" pipe` it is literal.
++    const lines = csvText
++      .replace(/(^\uFEFF?|[,\n])(?:"[^"]*")+/g, '$1""')
++      .split("\n")
++      .filter((line) => line.trim().length > 0);
+     const recordCount = Math.max(0, lines.length - 1); // Subtract 1 for header
+ 
+     if (sizeInMB > 50) {
+diff --git a/test/unit/websets.imports.count.test.ts b/test/unit/websets.imports.count.test.ts
+new file mode 100644
+index 0000000..dd164e7
+--- /dev/null
++++ b/test/unit/websets.imports.count.test.ts
+@@ -0,0 +1,50 @@
++import { describe, expect, it } from "vitest";
++import { scriptedExa } from "./helpers";
++
++const params = { title: "Companies", entity: { type: "company" as const } };
++
++/** Creates an import from `csv` and returns the JSON body the API receives. */
++async function createdWith(csv: string): Promise<unknown> {
++  const { exa, sent } = scriptedExa(({ method }) =>
++    method === "PUT"
++      ? new Response(null, { status: 200 })
++      : {
++          id: "import_123456",
++          uploadUrl: "https://uploads.example/import_123456",
++        }
++  );
++  await exa.websets.imports.create(params, csv);
++  expect(sent.map(({ method }) => method)).toEqual(["POST", "PUT"]);
++  return sent[0].body;
++}
++
++describe("Websets Imports CSV record count", () => {
++  it("counts one record per row", async () => {
++    const csv =
++      "name,url\nAcme,https://acme.example\nGlobex,https://globex.example\n";
++
++    expect(await createdWith(csv)).toMatchObject({ count: 2 });
++  });
++
++  it("counts CRLF rows and skips blank lines", async () => {
++    const csv =
++      "name,url\r\nAcme,https://acme.example\r\n\r\nGlobex,https://globex.example\r\n";
++
++    expect(await createdWith(csv)).toMatchObject({ count: 2 });
++  });
++
++  it("counts a row with quoted commas and escaped quotes once", async () => {
++    const csv = 'name,url\n"Acme, ""The"" Inc.",https://acme.example\n';
++
++    expect(await createdWith(csv)).toMatchObject({ count: 1 });
++  });
++
++  it("counts a row whose quoted field contains line breaks once", async () => {
++    const csv =
++      "name,url,address\n" +
++      'Acme,https://acme.example,"1 Main St\nSuite 200\nSpringfield"\n' +
++      "Globex,https://globex.example,2 Side St\n";
++
++    expect(await createdWith(csv)).toMatchObject({ count: 2 });
++  });
++});

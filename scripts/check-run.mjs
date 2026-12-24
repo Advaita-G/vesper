@@ -52,3 +52,27 @@ assert.ok(scans.some((e) => Date.parse(e.at) - times[0] >= 5 * 3_600_000), 'miss
 console.log(`${summary.runId}: ${events[0].at} to ${events.at(-1).at}`);
 console.log(`${summary.unattendedHours} hours, ${beats} heartbeats, longest gap ${Math.ceil(Math.max(...gaps) / 1000)} seconds.`);
 console.log('Rechecks reaching 70 of 76 companies (UTC):', scans.map((e) => e.at.slice(11, 19)).join(', '));
+
+const [fresh, ...steps] = log('exa-fresh');
+const result = JSON.parse(read('exa-fresh/results.json'));
+assert.equal(fresh.runId, result.runId);
+assert.equal(fresh.status, 'finished');
+assert.equal(fresh.restarts, 0);
+assert.equal(result.attempts, 1);
+assert.equal(result.reviewer, 'claude');
+assert.ok(result.checks.length === 7 && result.checks.every((check) => check.ok));
+assert.equal(createHash('sha256').update(read('exa-fresh/exa-js.patch')).digest('hex'), result.sha256);
+const completed = steps.filter((e) => e.stage === 'builder' && e.result === 'done');
+assert.deepEqual(completed.map((e) => e.step), [
+  'baseline', 'find_bug', 'test_fails_first', 'not_reported', 'lock_test', 'fix_bug', 'fix_scope', 'fix_passes',
+  'full_suite', 'type_check', 'fails_without_fix', 'review', 'sonar', 'commit',
+]);
+const { before, after, projectStatus, url } = result.sonar;
+assert.equal(before.projectVersion.replace(/-before$/, '-after'), after.projectVersion);
+assert.equal(new URL(url).searchParams.get('analysisId'), after.key);
+assert.equal(projectStatus.status, 'OK');
+const metric = projectStatus.conditions.find((c) => c.metricKey === 'new_coverage');
+assert.deepEqual([Number(metric.actualValue), Number(metric.errorThreshold)], [100, 80]);
+const writer = steps.find((e) => e.stage === 'writer' && e.result.startsWith('done:'));
+assert.ok(writer.at >= completed.at(-1).at && result.draft.checked && result.draft.proofExcerpt.length);
+console.log('Fresh Exa practice: one attempt, Claude review, 100% new coverage, local commit before draft.');

@@ -10,6 +10,8 @@ node scripts/check-run.mjs
 
 It reads the [shift](../runs/night-1/log.jsonl), [separate crash test](../runs/plug-test/process.json) and [Exa replay](../runs/exa/README.md). It checks the unrounded interval, gaps, later scans, checkpoint order and patch digest. A local consistency check cannot certify who was at the keyboard. The dated SonarQube results in the replay come from the public service.
 
+The [fresh practice](../runs/exa-fresh/README.md) demonstrates the current default. One Claude account covers the crew, Tirion and a separate read-only review session. Set `builder.reviewer` to `"codex"` only if you want to use Codex for review. The usual model limits still apply.
+
 ## Open the sample
 
 ```sh
@@ -58,6 +60,14 @@ npm start
 
 4. Add a résumé you have permission to use, confirm the facts, and answer the required questions. Stop that local server with Ctrl+C, run `npm run doctor` in the same terminal and resolve any setup failures. Restart with `npm start`. Choose **Short practice** first. A job may have no suitable patch.
 5. Set the stop time and budget. Start a shift with the Mac awake and plugged in. Leave the agents alone. They reread the boards and can finish before the stop time when the next read would fall outside the window.
+
+With the setup above, one command starts a new practice using your configured company and profile.
+
+```sh
+npm run night -- --config vesper.config.json --run "runs/practice-$(date +%Y%m%d%H%M%S)" --practice
+```
+
+Use a future stop time with room for tests and writing. The Builder checks the scanner, token and project before looking for a fix. If setup is missing, it records the reason and continues the draft without a repair. A valid setup still needs upload permission and a passing scan. Vesper checks the matched before and after versions, reads the gate by analysis ID and saves the evidence in the same run. A separate manual replay is unnecessary.
 
 ## Recover or export
 

@@ -7,7 +7,7 @@ import { digest, readJson, writeJsonAtomic } from './journal.mjs';
 
 export const MODEL_ID = 'claude-cli';
 
-const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'];
+const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'SONAR_TOKEN'];
 const PLAN_LIMIT = /usage limit|rate limit|limit reached|hit your (?:[\w-]+ )?limit|out of (?:extra )?usage|quota|credit balance|plan limit|overage/i;
 const TRANSIENT = /overloaded|temporar|timed? ?out|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|network|\b5\d\d\b/i;
 const MAX_OUTPUT_BYTES = 2_000_000;

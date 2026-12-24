@@ -28,6 +28,12 @@ function apiUrl(baseUrl, route, params) {
   return url.href;
 }
 
+export async function patchProject({ baseUrl, projectKey }, token) {
+  const url = apiUrl(baseUrl, 'api/components/show', { component: projectKey });
+  const { component } = await requestJson(url, { token });
+  return component;
+}
+
 const conditionFinding = (item) => ({
   kind: 'condition', rule: item.metricKey, message: `${item.metricKey} is ${item.actualValue}, the limit is ${item.errorThreshold}`, file: null, line: null,
 });
@@ -48,11 +54,20 @@ async function readIssues(get, projectKey, scope) {
 }
 
 /** One look at the gate: { status } when there is an answer, otherwise { waiting }. */
-async function readGate(get, projectKey, scope) {
+async function readGate(get, projectKey, scope, scanId) {
   try {
-    const { projectStatus } = await get('api/qualitygates/project_status', { projectKey, ...scope });
+    let analysisId;
+    if (scanId) {
+      // The before and after must be adjacent: a concurrent upload changes the comparison baseline.
+      const { analyses } = await get('api/project_analyses/search', { project: projectKey, ps: 2 });
+      const [after, before] = analyses ?? [];
+      if (after?.projectVersion !== `${scanId}-after`) return { waiting: 'waiting for this patch analysis' };
+      if (!after.key || before?.projectVersion !== `${scanId}-before`) return { status: 'wrong_baseline', conditions: [] };
+      analysisId = after.key;
+    }
+    const { projectStatus } = await get('api/qualitygates/project_status', analysisId ? { analysisId } : { projectKey, ...scope });
     const status = projectStatus?.status ?? 'NONE';
-    return status === 'NONE' ? { waiting: 'no analysis yet' } : { status, conditions: projectStatus.conditions ?? [] };
+    return status === 'NONE' ? { waiting: 'no analysis yet' } : { status, analysisId, conditions: projectStatus.conditions ?? [] };
   } catch (error) {
     if ([401, 403].includes(error.status)) return { status: 'unauthorized', conditions: [] };
     return { waiting: error.message }; // not analysed yet, or a passing network problem
@@ -62,6 +77,8 @@ async function readGate(get, projectKey, scope) {
 async function describe(get, projectKey, scope, gate) {
   const failed = gate.conditions.filter((item) => item.status === 'ERROR').map(conditionFinding);
   const base = { ok: gate.status === 'OK', status: gate.status };
+  if (gate.analysisId) base.analysisId = gate.analysisId;
+  if (gate.status === 'wrong_baseline') return { ...base, findings: [], reason: 'another scan interrupted the patch comparison' };
   if (gate.status === 'unauthorized') return { ...base, findings: [], reason: 'SonarQube refused the token' };
   try {
     return { ...base, findings: [...failed, ...await readIssues(get, projectKey, scope)] };
@@ -75,7 +92,7 @@ async function describe(get, projectKey, scope, gate) {
  * The caller must have finished the analysis of this change first, or an older result could be read.
  */
 export async function waitForGate({
-  projectKey, pullRequest, branch, baseUrl = 'https://sonarcloud.io', token, fetchJson = requestJson,
+  projectKey, pullRequest, branch, scanId, baseUrl = 'https://sonarcloud.io', token, fetchJson = requestJson,
   wait = sleep, timeoutMs = 300_000, now = Date.now,
 } = {}) {
   if (!projectKey) return { ok: false, status: 'not_configured', findings: [] };
@@ -83,7 +100,7 @@ export async function waitForGate({
   const get = (route, params) => fetchJson(apiUrl(baseUrl, route, params), { token });
   const deadline = now() + timeoutMs;
   for (;;) {
-    const gate = await readGate(get, projectKey, scope);
+    const gate = await readGate(get, projectKey, scope, scanId);
     if (gate.status) return describe(get, projectKey, scope, gate);
     if (now() + POLL_MS > deadline) return { ok: false, status: 'timeout', findings: [], reason: gate.waiting };
     await wait(POLL_MS);

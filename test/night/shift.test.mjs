@@ -7,7 +7,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { main as doctor, runDoctor, toLine } from '../../src/doctor.mjs';
+import { checkSonar, main as doctor, runDoctor, toLine } from '../../src/doctor.mjs';
 import { ConfigError, loadConfig, readConfig, readStopAt, runFolder } from '../../src/night/config.mjs';
 import { LeakError, exportLog } from '../../src/night/export-log.mjs';
 import { Journal, LockHeldError, acquireLock, readJournal, readJson, writeJsonAtomic } from '../../src/night/journal.mjs';
@@ -36,6 +36,18 @@ async function night({ config = {}, before = () => {}, ...world }) {
 }
 
 describe('a full night', () => {
+  it('checks the patch project before Builder calls and still drafts when it is unavailable', async () => {
+    const run = await night({
+      world: [withCode('Lumen')],
+      checkSonar,
+      chooseRepo: assert.fail,
+    });
+    assert.equal(run.caseOf('Lumen').proof.status, 'none');
+    assert.match(run.caseOf('Lumen').proof.reason, /SonarQube unavailable/);
+    assert.ok(run.caseOf('Lumen').draft);
+    assert.ok(!readCalls(run.dir).some((c) => ['prepare', 'tirion-find', 'tirion-fix', 'review'].includes(c.name)));
+  });
+
   it('keeps broken forms out of the approval queue and preserves a separate email route', async () => {
     const noEmail = { description: 'You will work on our JavaScript ingestion pipeline. You must be a student.' };
     const run = await night({
@@ -319,6 +331,9 @@ describe('settings', () => {
   it('reads the example file', () => {
     const config = loadConfig(path.join(ROOT, 'vesper.config.example.json'), { env: {}, now: START });
     assert.equal(config.home, path.join(homedir(), '.vesper'));
+    assert.equal(read({}).builder.reviewer, 'claude');
+    assert.equal(read({ builder: { reviewer: 'codex' } }).builder.reviewer, 'codex');
+    assert.throws(() => read({ builder: { reviewer: 'wrong' } }), /builder.reviewer/);
     assert.equal(config.models.crew, 'claude-opus-5-6');
     assert.equal(read({}, { VESPER_HOME: '/data/vesper' }).home, '/data/vesper');
   });
@@ -428,6 +443,7 @@ describe('doctor', () => {
     checkSandbox: async () => ({ ok: true, reason: null }),
     openChromium: async () => {},
     isTokenValid: async () => true,
+    getProject: async ({ projectKey }) => ({ key: projectKey, qualifier: 'TRK' }),
     freeDisk: () => 50 * 1024 ** 3,
     isProfileReady: () => true,
     nodeVersion: '22.18.0',
@@ -439,8 +455,19 @@ describe('doctor', () => {
   it('says OK on every line when all is well', async () => {
     const { results, ok } = await runDoctor({ config: config(), deps: healthy() });
     assert.equal(ok, true, results.map(toLine).join('\n'));
-    assert.equal(results.length, 14);
+    assert.equal(results.length, 13);
+    assert.ok(!results.some((r) => r.name === 'Codex'));
     assert.ok(results.every((result) => toLine(result).startsWith('OK')));
+  });
+
+  it('checks the project identity even with a valid token', async () => {
+    const settings = config();
+    settings.sonar.organization = 'expected';
+    for (const project of [{ key: 'k', organization: 'other' }, { key: 'wrong', organization: 'expected' }]) {
+      const result = await checkSonar({ config: settings, ...healthy(), getProject: async () => ({ ...project, qualifier: 'TRK' }) });
+      assert.equal(result.ok, false);
+      assert.match(result.detail, /does not match/);
+    }
   });
 
   it('names the command that fixes each problem', async () => {
@@ -468,6 +495,9 @@ describe('doctor', () => {
     writeFileSync(file, JSON.stringify({ stopAt: '07:00', maxModelCalls: 5, sonar: { projectKey: 'k' } }));
     let text = '';
     const run = (deps, target = file) => doctor(['--config', target], { deps, write: (part) => { text += part; } });
+    assert.equal(await run(healthy({ 'codex login status': { code: 1 } })), 0);
+    assert.doesNotMatch(text, /Codex/);
+    writeFileSync(file, JSON.stringify({ stopAt: '07:00', maxModelCalls: 5, builder: { reviewer: 'codex' }, sonar: { projectKey: 'k' } }));
     assert.equal(await run(healthy({ 'codex login status': { code: 1 } })), 0);
     assert.match(text, /NOTE {2}Codex \(optional\)/);
     assert.equal(await run(healthy({ 'gh auth status': { code: 1 } })), 1);

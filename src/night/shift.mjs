@@ -17,6 +17,7 @@ import { RepoError, chooseRepo } from '../builder/repo.mjs';
 import { reviewFix } from '../builder/review.mjs';
 import { runProcess, sandboxAvailable } from '../builder/sandbox.mjs';
 import { lastJsonObject, runTirion } from '../builder/tirion.mjs';
+import { checkSonar } from '../doctor.mjs';
 import { fillForm, planFill } from '../forms/fill.mjs';
 import { readForm } from '../forms/read-form.mjs';
 import { loadCompanies, scoutJobs } from '../jobs/boards.mjs';
@@ -180,24 +181,23 @@ function makeTirion({ run = runProcess, now }) {
   };
 }
 
-/** The second AI. When Codex has reached its own limit, Claude reviews instead. */
-function makeReview({ run = runProcess, review = reviewFix, reserve, now }) {
-  const askOnce = async (options, skipCodex) => {
+/** Review independently on the crew plan. Only an explicit Codex preference can use a second provider. */
+function makeReview({ run = runProcess, review = reviewFix, reserve, now, reviewer, model }) {
+  const askOnce = async (options, provider) => {
     let limit = null;
     const watched = async (command, args, settings) => {
-      if (skipCodex && command === 'codex') return { code: 1, stdout: '', stderr: '', timedOut: false };
       const reply = await run(command, args, { env: childEnv(), ...settings });
       if (reply.code !== 0) limit = planLimit(`${reply.stderr}\n${reply.stdout.slice(-500)}`, now());
       return reply;
     };
-    const verdict = await review({ ...options, run: watched });
+    const verdict = await review({ ...options, reviewer: provider, model, run: watched });
     return { verdict, limit: verdict.ok ? null : limit };
   };
   return async (options) => {
-    let answer = await askOnce(options, false);
+    let answer = await askOnce(options, reviewer);
     if (answer.limit && answer.verdict.reviewer === 'codex') {
       reserve();
-      answer = await askOnce(options, true);
+      answer = await askOnce(options, 'claude');
     }
     if (answer.limit) throw new HoldError('plan_limit', answer.limit.resetAt);
     return answer.verdict;
@@ -246,7 +246,7 @@ export function makeScan({ sonar, token, run = runProcess }) {
   };
   return async ({ dir, commit, files, lcov, timeoutMs }) => {
     const root = mkdtempSync(path.join(tmpdir(), 'vesper-sonar-'));
-    const id = randomBytes(4).toString('hex');
+    const id = randomBytes(12).toString('hex');
     try {
       for (const [name, from] of [['before', commit], ['after', null]]) {
         const target = path.join(root, name);
@@ -256,7 +256,7 @@ export function makeScan({ sonar, token, run = runProcess }) {
         if (report) writeFileSync(report, lcov);
         await upload({ target, report, working: path.join(root, `${name}-work`), version: `${id}-${name}`, timeoutMs });
       }
-      return {};
+      return { scanId: id };
     } catch (error) {
       throw new RepoError(`sonar-scanner could not check the change: ${error.message}`);
     } finally {
@@ -294,6 +294,7 @@ const defaultDeps = (config) => ({
   loadCompanies,
   scoutJobs,
   chooseRepo,
+  checkSonar,
   sandboxAvailable,
   proveBug,
   builder: {},
@@ -662,6 +663,8 @@ class Night {
     const org = this.companies.find(({ slug }) => slug === job.slug)?.github;
     if (!org) return skip('Vesper knows no public code of this company');
     if (!(await this.deps.sandboxAvailable())) return skip('the sandbox does not work on this computer, so the Builder was skipped');
+    const gate = await this.deps.checkSonar({ config: this.config });
+    if (!gate.ok) return skip(`SonarQube unavailable. ${gate.detail}. Run npm run doctor before starting another shift.`);
     let repos;
     try {
       repos = await this.deps.chooseRepo(org, { now: this.now });
@@ -772,7 +775,7 @@ class Night {
       budget: { reserve },
       now: this.now,
       runTirion: makeTirion({ now: this.now }),
-      reviewFix: makeReview({ now: this.now, reserve }),
+      reviewFix: makeReview({ now: this.now, reserve, reviewer: this.config.builder.reviewer, model: models.crew }),
       tirion: { command: tirion.path, env: { TIRION_BUILD_BASE_MODEL: models.builder, ...(tirion.home ? { TIRION_HOME: tirion.home } : {}) } },
       sonarConfig: sonar ? { projectKey: sonar.projectKey, baseUrl: sonar.baseUrl, token } : null,
       scan: sonar ? makeScan({ sonar, token }) : null,

@@ -4,6 +4,7 @@ December 23, 2026. All applicant profiles used in these demonstrations were fict
 
 | Run | Result | Limit |
 |---|---|---|
+| [Fresh Exa practice](../runs/exa-fresh/README.md) | 4m 34s. One repair attempt and one Claude plan. Review, gate, local commit and draft completed in the same run. 100% coverage on new code. | A separate practice after the video. The form still needed answers. |
 | [Unattended shift](../runs/night-1/timeline.md) | 6h 10m, 140 real listings, 47 AI calls and 74 heartbeats. No restart. | The [morning review](MORNING.md) caught two false ready labels. Four other drafts needed answers. No fix qualified on this run. |
 | [Crash practice](../runs/plug-test/timeline.md) | We killed the process during Tirion's Exa repair. Omega resumed the unfinished step with the failing test already locked. | The patch scanner was unconfigured. Vesper refused to credit the repair. |
 | [Saved patch replay](../runs/exa/README.md) | The exact Exa diff passed 397 unit tests and type checking. With coverage supplied, SonarQube passed the changed file at 95% new coverage. | We started this replay manually after review. The local result changed neither original journal. |
@@ -14,6 +15,6 @@ December 23, 2026. All applicant profiles used in these demonstrations were fict
 
 - The Builder currently needs macOS. Unsupported runners, missing lockfiles and installation errors can leave a good draft without a patch. Automatic coverage collection for patch scans currently supports Vitest.
 - One Builder at a time should use a given patch project. Two scans compare successive versions of the same files on its main branch.
-- A plan limit stopped a separate fresh practice from producing the Exa result. The replay reused the existing work instead of asking a model to rediscover the bug.
+- An earlier attempt ran into a plan limit. The later single-plan practice succeeded in eight calls. It still needs available quota on that plan.
 - Job sites change. Check the destination, the actual employer form and every claim before approving. If Vesper cannot identify a single application button, finish manually. Avoid directing the app to a real submission during a demo.
 - The long run was scheduled for daytime Pacific hours. Its [timestamps](../runs/night-1/log.jsonl) are UTC. The log includes time waiting between scans.

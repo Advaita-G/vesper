@@ -1,0 +1,135 @@
+{
+  "runId": "20261224000737-2dcc66",
+  "repo": "exa-labs/exa-js",
+  "title": "websets.imports.create sends an inflated record count when a quoted CSV field contains line breaks",
+  "testFile": "test/unit/websets.imports.count.test.ts",
+  "attempts": 1,
+  "checks": [
+    {
+      "name": "baseline",
+      "ok": true,
+      "detail": "the tests pass before any change"
+    },
+    {
+      "name": "test_fails_first",
+      "ok": true,
+      "detail": "1 failed on an assertion, 3 passed"
+    },
+    {
+      "name": "fix_passes",
+      "ok": true,
+      "detail": "4 passed"
+    },
+    {
+      "name": "full_suite",
+      "ok": true,
+      "detail": "all unit tests pass"
+    },
+    {
+      "name": "fails_without_fix",
+      "ok": true,
+      "detail": "1 failed again without the fix"
+    },
+    {
+      "name": "review",
+      "ok": true,
+      "detail": "claude would merge it"
+    },
+    {
+      "name": "sonar",
+      "ok": true,
+      "detail": "quality gate OK"
+    }
+  ],
+  "baseCommit": "143047378436786b48fe9e11cd587cc258562d69",
+  "localCommit": "eed3551bd5ebcb15050097f2a622d357cd1c6e76",
+  "sha256": "99d3df55dc86927b1b7c0f570c2ce992daaea01c2c456c9f411023adf2215324",
+  "tirion": {
+    "find_bug": "sess_0a201b7f7f644ae5",
+    "fix_bug#1": "sess_7f346cfe78b00477"
+  },
+  "reviewer": "claude",
+  "sonar": {
+    "before": {
+      "key": "3ffa014e-f18c-4dca-8013-12a4a0de1b2b",
+      "projectVersion": "fc713de037ce77f7a917794a-before",
+      "date": "2026-12-24T00:11:01+0000"
+    },
+    "after": {
+      "key": "8fef960b-580f-46f2-b78f-7392e9e0a6ce",
+      "projectVersion": "fc713de037ce77f7a917794a-after",
+      "date": "2026-12-24T00:11:24+0000"
+    },
+    "url": "https://sonarcloud.io/api/qualitygates/project_status?analysisId=8fef960b-580f-46f2-b78f-7392e9e0a6ce",
+    "projectStatus": {
+      "status": "OK",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_reliability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_maintainability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "periodIndex": 1,
+          "errorThreshold": "80",
+          "actualValue": "100.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_hotspots_reviewed",
+          "comparator": "LT",
+          "periodIndex": 1,
+          "errorThreshold": "100",
+          "actualValue": "100.0"
+        }
+      ],
+      "periods": [
+        {
+          "index": 1,
+          "mode": "previous_version",
+          "date": "2026-12-24T00:11:01+0000",
+          "parameter": "fc713de037ce77f7a917794a-before"
+        }
+      ],
+      "ignoredConditions": false
+    }
+  },
+  "draft": {
+    "checked": true,
+    "proofExcerpt": [
+      "In the test, 2 records are declared as 4.",
+      "A fix with a test is ready on a branch."
+    ],
+    "status": "needs_answer"
+  }
+}

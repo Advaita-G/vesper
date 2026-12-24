@@ -19,7 +19,13 @@ December 22 and 23, 2026. Times are Pacific. The first nine rows are December 22
 | Dec 23, 9:41 | `sess_6b7662de715bcfdd` | Fixes for the 25 issues of our first SonarQube Cloud scan | Completed. 320 tests pass |
 | Dec 23, 9:49 | `sess_ed0220286b441689` | Fixes for the 5 issues of the second scan | Completed. The run id check in `prototypes/index.js` was finished with Claude Code |
 
-Tirion also runs inside the product: it makes every code change of the Builder.
+Tirion also runs inside the product. It writes each proposed code change for the Builder.
+
+## Fresh run on one plan
+
+On December 23 at 4:07 PM, we started a [new Exa practice](../runs/exa-fresh/README.md) with one repair attempt available. Tirion found the defect and wrote the tests in `sess_0a201b7f7f644ae5`. It repaired the client in `sess_7f346cfe78b00477`. A fresh Claude session reviewed it. The scan of the new patch passed, Vesper committed the change locally and the draft used it. The six-hour journal and earlier replay are unchanged.
+
+Codex changed the default reviewer, moved the scanner and project checks ahead of repair work, bound the gate to the exact patch analysis and added regression tests. The actual run used no Codex calls.
 
 ## Follow one change through the system
 
@@ -31,7 +37,7 @@ Tirion also runs inside the product: it makes every code change of the Builder.
 
 ## Regression checks
 
-All **323 test cases** in Vesper’s 24 `*.test.mjs` files passed. Running `npm test` reports 325 passes because Node also loads [fixtures.mjs](../test/apply/fixtures.mjs) and [helpers.mjs](../test/web/helpers.mjs) as two standalone files. Neither defines a test case.
+All **328 test cases** in Vesper’s 24 `*.test.mjs` files passed. Running `npm test` reports 330 passes because Node also loads [fixtures.mjs](../test/apply/fixtures.mjs) and [helpers.mjs](../test/web/helpers.mjs) as two standalone files. Neither defines a test case.
 
 A failed form read or fill now leaves an employer link for manual review. A stale thank-you message, an inert button and a blocked form no longer count as delivery. The browser checks use local test servers. No employer received a submission.
 

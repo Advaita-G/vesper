@@ -74,13 +74,28 @@ describe('reviewFix', () => {
     return reply(args[0] === 'exec' ? patch : {});
   };
 
-  it('uses codex read-only when it is signed in', async () => {
+  it('reviews on the crew plan without probing a second provider', async () => {
+    const commands = [];
+    const run = async (command, args) => {
+      commands.push(command);
+      assert.equal(args[args.indexOf('--tools') + 1], 'Read,Grep,Glob');
+      assert.equal(args[args.indexOf('--model') + 1], 'crew-model');
+      assert.ok(args.includes('--no-session-persistence'));
+      return reply({ stdout: JSON.stringify({ type: 'result', result: pass }) });
+    };
+    const verdict = await reviewFix({ dir: tmpdir(), run, model: 'crew-model' });
+    assert.deepEqual(commands, ['claude']);
+    assert.equal(verdict.ok, true);
+    assert.equal(verdict.reviewer, 'claude');
+  });
+
+  it('uses codex read-only when explicitly requested and signed in', async () => {
     let args;
     const run = async (command, list, options) => {
       if (list[0] === 'exec') args = list;
       return codex(pass)(command, list, options);
     };
-    const result = await reviewFix({ dir: tmpdir(), run });
+    const result = await reviewFix({ dir: tmpdir(), reviewer: 'codex', run });
     assert.equal(result.ok, true);
     assert.equal(result.reviewer, 'codex');
     assert.deepEqual(args.slice(0, 10), ['exec', '-s', 'read-only', '-C', tmpdir(), '-m', 'gpt-6.3-astra', '-c', 'model_reasoning_effort=high', '--skip-git-repo-check']);
@@ -95,7 +110,7 @@ describe('reviewFix', () => {
         args = list;
         return reply({ stdout: JSON.stringify({ type: 'result', result: pass }) });
       };
-      const result = await reviewFix({ dir: tmpdir(), run });
+      const result = await reviewFix({ dir: tmpdir(), reviewer: 'codex', run });
       assert.equal(result.ok, true);
       assert.equal(result.reviewer, 'claude');
       assert.equal(args[args.indexOf('--tools') + 1], 'Read,Grep,Glob');
@@ -104,9 +119,9 @@ describe('reviewFix', () => {
 
   it('does not pass without a clear yes', async () => {
     const answers = [null, 'looks good', '{"merge": true}', '{"merge": true, "real_bug": false, "blocking": []}', '{"merge": true, "real_bug": true, "blocking": [{"input": "a"}]}'];
-    for (const answer of answers) assert.equal((await reviewFix({ dir: tmpdir(), run: codex(answer) })).ok, false, answer);
-    assert.equal((await reviewFix({ dir: tmpdir(), run: codex(pass, { timedOut: true }) })).ok, false);
-    assert.equal((await reviewFix({ dir: tmpdir(), run: codex(pass, { code: 1 }) })).ok, false);
+    for (const answer of answers) assert.equal((await reviewFix({ dir: tmpdir(), reviewer: 'codex', run: codex(answer) })).ok, false, answer);
+    assert.equal((await reviewFix({ dir: tmpdir(), reviewer: 'codex', run: codex(pass, { timedOut: true }) })).ok, false);
+    assert.equal((await reviewFix({ dir: tmpdir(), reviewer: 'codex', run: codex(pass, { code: 1 }) })).ok, false);
   });
 });
 
@@ -129,6 +144,24 @@ describe('waitForGate', () => {
     const { options, urls } = setup([Object.assign(new Error('404'), { status: 404 }), gate('NONE'), gate('OK')]);
     assert.deepEqual(await waitForGate(options), { ok: true, status: 'OK', findings: [] });
     assert.match(urls[0], /api\/qualitygates\/project_status\?projectKey=p&branch=b$/);
+  });
+
+  it('waits past a stale green result and reads the exact patch verdict by analysis ID', async () => {
+    const analyses = (prefix, before = prefix) => ({ analyses: [
+      { key: 'exact', projectVersion: prefix + '-after' }, { projectVersion: before + '-before' },
+    ] });
+    const { options, urls } = setup([analyses('old'), analyses('ours'), gate('ERROR')]);
+    const result = await waitForGate({ ...options, scanId: 'ours' });
+    assert.equal(result.ok, false);
+    assert.equal(result.analysisId, 'exact');
+    assert.equal(result.status, 'ERROR');
+    assert.equal(urls.filter((s) => s.includes('project_analyses')).length, 2);
+    assert.match(urls[2], /project_status\?analysisId=exact$/);
+    const mismatch = setup([analyses('ours', 'interrupted'), gate('OK')]);
+    assert.equal((await waitForGate({ ...mismatch.options, scanId: 'ours' })).status, 'wrong_baseline');
+    assert.equal(mismatch.urls.length, 1);
+    const stale = setup([analyses('another')]);
+    assert.equal((await waitForGate({ ...stale.options, scanId: 'ours' })).status, 'timeout');
   });
 
   it('returns the exact findings of a failed gate', async () => {
@@ -177,12 +210,13 @@ describe('makeScan', () => {
     };
     const safeRun = (...call) => run(...call).catch(() => ({ code: 128, stdout: '', stderr: '' })); // a new file has no old version
     const lcov = 'SF:src/a.js\nDA:1,2\nend_of_record\n';
-    assert.deepEqual(await makeScan({ sonar, token: 't', run: safeRun })({ ...makeRepo(), files, lcov, timeoutMs: 1000 }), {});
+    const { scanId } = await makeScan({ sonar, token: 't', run: safeRun })({ ...makeRepo(), files, lcov, timeoutMs: 1000 });
+    assert.match(scanId, /^[a-f0-9]{24}$/);
     assert.deepEqual(uploads.map((u) => u.coverage), [undefined, lcov]);
     assert.deepEqual(uploads.map(({ a, seen, token }) => [a, seen, token]), [['old\n', ['src/a.js'], 't'], ['new\n', files, 't']]);
     assert.ok(uploads.every(({ args }) => !args.some((arg) => arg.includes('sonar.branch.name'))), 'no side branch: the free plan refuses it');
     const versions = uploads.map(({ args }) => args.find((arg) => arg.startsWith('-Dsonar.projectVersion=')));
-    assert.notEqual(versions[0], versions[1]);
+    assert.deepEqual(versions, ['before', 'after'].map((suffix) => `-Dsonar.projectVersion=${scanId}-${suffix}`));
   });
 
   it('stops when the scanner gives no verdict', async () => {

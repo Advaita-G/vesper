@@ -92,7 +92,7 @@ If nothing qualifies, the application continues and says nothing about a fix.
 
 The limit is 2 tries and 20 minutes each. After that Vesper drops the fix and reports why.
 
-The default model inside Tirion is Claude Opus 5.6. The reviewer uses Codex when it is signed in, otherwise a fresh Claude session that sees only the issue and the change.
+The default model inside Tirion is Claude Opus 5.6. A fresh read-only Claude session reviews the change on the same plan. Setting `builder.reviewer` to `"codex"` opts into Codex review.
 
 ### 5.3 Running strangers' code safely
 
@@ -208,7 +208,7 @@ If time runs short, cut in this order: extra job boards, automatic email sending
 - **Advaita:** product, code, tests, report, setup guide.
 - **Smaran (`smaranz`):** runs the practice and the 6-hour night on a MacBook, saves the log, helps record the video.
 
-The night Mac needs power, a setting that stops sleep, Tirion, Node, a signed-in Claude plan and, if possible, Codex. A small group of settings goes in one file. `npm run doctor` checks all of it.
+The night Mac needs power, a setting that stops sleep, Tirion, Node, a signed-in Claude plan and a configured SonarQube patch project. A small group of settings goes in one file. `npm run doctor` checks all of it.
 
 ## 11. Done means
 

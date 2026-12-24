@@ -29,6 +29,10 @@ We changed the reader in a separate checkout. It now follows the matching Greenh
 
 The Builder accepted **zero fixes** on this shift. Figma's test failed without its fix at 17:34:49 UTC, but at 17:38:23 the reviewer declined the change. Other projects hit installation failures or unsupported test tooling. A passing [Exa replay](../runs/exa/README.md) came from a separate practice.
 
+## Follow-up after the shift
+
+We [started from scratch with Exa](../runs/exa-fresh/README.md). This time one practice covered the job search, repair, review, SonarQube check and draft in 4m 34s. The fix passed on its first try. The form still needed answers, so nothing went out. That later result leaves the six-hour totals above unchanged.
+
 ## Check the clock
 
 The shift ran from 17:17:06 to 23:27:21 UTC. It made 47 AI calls. After the initial search, the agents spent most of the interval waiting for new listings, rereading boards and checking whether the shortlisted roles were still open. 74 heartbeats appear in the [full log](../runs/night-1/log.jsonl). The longest gap between events was just over five minutes. [Readable timeline](../runs/night-1/timeline.md) · [Check it locally](DEMO.md#read-the-evidence)

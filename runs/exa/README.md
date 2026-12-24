@@ -1,5 +1,7 @@
 # Two companies went in. The client reported four.
 
+**Update** · [A fresh run now completes the repair in one pass](../exa-fresh/README.md). It uses one Claude plan and includes a new test, patch, SonarQube analysis and draft. The earlier replay shown in the video is documented below.
+
 One address in a CSV spanned three lines. Exa's JavaScript client counted those lines as separate records. The upload still contained two companies. We tested the count the client sends, using a fake API. We never uploaded the CSV to Exa.
 
 | Step | What happened | Evidence |

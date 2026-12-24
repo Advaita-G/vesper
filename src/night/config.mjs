@@ -127,6 +127,8 @@ export function readConfig(raw, { env = process.env, now = Date.now() } = {}) {
   if (unknown.length > 0) reader.fail(`Vesper does not know these settings: ${unknown.join(', ')}. Check the spelling.`);
   const models = reader.section('models');
   const builder = reader.section('builder');
+  const { reviewer = 'claude' } = builder;
+  if (!['claude', 'codex'].includes(reviewer)) reader.fail('"builder.reviewer" must be "claude" or "codex".');
   const home = readHome(reader, env);
   const stopAt = readStopAt(raw.stopAt, now) ?? reader.fail('"stopAt" must be a clock time such as "07:00", or a full time such as "2026-12-23T07:00:00+05:30".');
   const { practiceCompany = null } = raw;
@@ -142,6 +144,7 @@ export function readConfig(raw, { env = process.env, now = Date.now() } = {}) {
     models: { crew: reader.model(models, 'crew'), builder: reader.model(models, 'builder') },
     modelTimeoutMs: reader.whole('modelTimeoutSeconds', { min: 30, max: 1800, fallback: 300 }) * 1000,
     builder: {
+      reviewer,
       tries: reader.whole('tries', { min: 1, max: 2, fallback: 2, from: builder, label: 'builder.tries' }),
       minutesPerTry: reader.whole('minutesPerTry', { min: 5, max: 20, fallback: 20, from: builder, label: 'builder.minutesPerTry' }),
     },

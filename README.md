@@ -25,7 +25,13 @@ Wake up to a shortlist and drafts you can check.<br>For some jobs, you can inclu
 
 </div>
 
-## What actually happened
+## One run from listing to fix
+
+**[Read the run log](runs/exa-fresh/timeline.md) · [See the patch and draft evidence](runs/exa-fresh/README.md) · [Check the SonarQube result](https://sonarcloud.io/api/qualitygates/project_status?analysisId=8fef960b-580f-46f2-b78f-7392e9e0a6ce)**
+
+In a fresh **4m 34s** Exa practice after the demo, Vesper found the CSV counting bug again. Tirion wrote a failing test and a new repair. A fresh Claude session reviewed it on the same plan. SonarQube passed the patch with **100% coverage on new code**. Vesper committed it locally and included the fix in the draft. One attempt, no replay. The application stayed on hold for answers.
+
+## The six-hour shift and crash test
 
 **December 23, 09:17:06 to 15:27:21 Pacific.** All five agents ran on Omega. The project used a fictional applicant and public postings.
 
@@ -35,7 +41,7 @@ Wake up to a shortlist and drafts you can check.<br>For some jobs, you can inclu
 | [Crash test](runs/plug-test/timeline.md) · [Process exits](runs/plug-test/process.json) | In a separate practice, we killed Vesper during a repair. Omega recovered the locked failing test and retried the interrupted work. |
 | [Exa patch and replay](runs/exa/README.md) | Two companies in a CSV counted as four. Tirion's patch fixed it. 397 unit tests passed. SonarQube rejected the patch until Vesper supplied coverage. **95% of new code covered.** |
 
-No application was submitted to an employer. The unattended shift accepted zero patches. The Exa result came from replaying the saved practice checkpoint separately. Check the timing and patch digest offline with `node scripts/check-run.mjs`. [Run the crash test yourself](docs/DEMO.md#repeat-the-crash-test).
+No application was submitted to an employer. The unattended shift accepted zero patches. The 95% result in the video came from a manual replay of the crash practice. The later 100% result above used a new run and a different patch. Check the timing and patch digest offline with `node scripts/check-run.mjs`. [Run the crash test yourself](docs/DEMO.md#repeat-the-crash-test).
 
 ## The bug that survived a crash
 

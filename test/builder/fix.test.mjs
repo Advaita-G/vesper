@@ -101,6 +101,36 @@ describe('proveBug', () => {
     assert.equal(existsSync(`${dir}-without-fix`), false);
   });
 
+  it('finishes a fresh repair only after the matching scan, without a replay or second try', async () => {
+    const { dir, options, prompts, steps } = setup();
+    delete options.deps.sonar; // run the real gate lookup with local service responses
+    options.deps.scan = async ({ files }) => {
+      assert.equal(steps.at(-1).step, 'review');
+      assert.deepEqual(files, ['src/add.mjs']);
+      return { scanId: 'fresh' };
+    };
+    options.deps.sonarConfig = {
+      projectKey: 'patches',
+      fetchJson: async (url) => {
+        const { pathname, searchParams } = new URL(url);
+        if (pathname === '/api/project_analyses/search') return { analyses: [
+          { projectVersion: 'fresh-after', key: 'verified' }, { projectVersion: 'fresh-before', key: 'base' },
+        ] };
+        if (pathname === '/api/issues/search') return { issues: [] };
+        assert.equal(searchParams.get('analysisId'), 'verified');
+        assert.equal(searchParams.has('projectKey'), false);
+        return { projectStatus: { status: 'OK' } };
+      },
+    };
+    const proof = await proveBug(options);
+    assert.equal(proof.status, 'fixed', proof.reason);
+    assert.deepEqual(steps.map((item) => item.step), STEPS);
+    assert.equal(steps.at(-1).state.done['sonar#1'].analysisId, 'verified');
+    assert.equal(prompts.length, 2);
+    assert.equal(proof.attempts, 1);
+    assert.equal(await mustRun(dir, 'rev-parse', 'HEAD'), steps.at(-1).state.done.commit.headCommit);
+  });
+
   it('measures a saved Vitest patch before Sonar and refuses stale or missing results', async () => {
     const original = setup();
     await proveBug(original.options);

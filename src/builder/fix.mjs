@@ -48,13 +48,14 @@ const readPrompt = (name) => readFileSync(new URL(`../../prompts/${name}.md`, im
 const isSource = (file) => SOURCE.test(file) && !file.split('/').some((part) => part.startsWith('.'));
 const isConfig = (file) => CONFIG.test(path.basename(file));
 
-/** scan uploads the change, waits until it is analysed and says where: {} for the main branch, { branch } or { pullRequest }. */
+/** scan uploads the change, waits until it is analysed and returns the unique before/after scan ID. */
 async function sonarDefault({ config, scan, timeoutMs, ...change }) {
   if (!config?.projectKey) return waitForGate({});
   // Without a new analysis the gate would describe older code.
   if (!scan) return { ok: false, status: 'not_scanned', findings: [], reason: 'nothing uploads this change to SonarQube' };
   const target = await scan({ ...change, timeoutMs });
-  return waitForGate({ ...config, ...target, timeoutMs });
+  if (!target?.scanId) throw new StopError('missing patch scan identity', 'sonar');
+  return waitForGate({ ...config, ...target, timeoutMs: Math.min(timeoutMs, 60_000) });
 }
 
 const DEFAULT_DEPS = {
@@ -455,7 +456,7 @@ async function sonar(ctx) {
   const lcov = await measureCoverage(ctx, change.files);
   if (lcov) await restoreFix(ctx);
   const gate = await deps.sonar({ lcov, config: deps.sonarConfig, scan: deps.scan, timeoutMs: timeLeft(ctx), ...change });
-  if (gate.ok) return { detail: `quality gate ${gate.status}` };
+  if (gate.ok) return { detail: `quality gate ${gate.status}`, analysisId: gate.analysisId };
   const reason = `SonarQube did not pass: ${[gate.status, gate.reason].filter(Boolean).join(', ')}`;
   if (gate.findings?.length > 0) throw new RefusedError(reason, 'sonar', gate.findings);
   throw new StopError(reason, 'sonar');

@@ -10,6 +10,7 @@
   },
   "modelTimeoutSeconds": 300,
   "builder": {
+    "reviewer": "claude",
     "tries": 2,
     "minutesPerTry": 20
   },
