@@ -81,14 +81,14 @@ If nothing qualifies, the application continues and says nothing about a fix.
 
 ### 5.2 Making the fix
 
-1. Copy the repo at a recorded commit into its own folder. Run its tests. Stop if they already fail.
+1. Verify the scanner, token and patch project. Copy the repo at a recorded commit into its own folder. Run its tests. Stop if they already fail.
 2. Tirion writes one test that shows the bug. No other file may change.
 3. Vesper runs that test. It must fail for the reason in the issue.
 4. Lock the test. Tirion fixes the source code.
 5. Vesper runs the new test and the full test suite. Both must pass.
 6. Vesper removes the fix and runs the new test again. It must fail. This proves the test and the fix belong together.
-7. A separate AI reviews the issue, the test and the change. It uses a different model when one is signed in. It looks for shortcuts, missed cases and unrelated edits.
-8. SonarQube checks the change. A failed check goes back to Tirion with the exact findings.
+7. A fresh read-only session reviews the issue, the test and the change. It looks for shortcuts, missed cases and unrelated edits.
+8. SonarQube checks the change. Vesper matches the two scans and reads the gate by analysis ID. Only a pass allows a local commit. A failed check with actionable findings goes back to Tirion if a try remains.
 
 The limit is 2 tries and 20 minutes each. After that Vesper drops the fix and reports why.
 
