@@ -11,15 +11,15 @@
 
 Wake up to a shortlist and drafts you can check.<br>For some jobs, you can include a tested fix for the company’s own code.
 
-[Watch the final demo · 2m 33s](https://youtu.be/TtpiX27nm_E) · [Read the morning report](docs/MORNING.md) · [Inspect the run](runs/night-1/timeline.md) · [Try the sample](#try-the-sample)
+[Watch the demo · 82 seconds](https://youtu.be/pOPQUJzVTew) · [Read the morning report](docs/MORNING.md) · [Inspect the run](runs/night-1/timeline.md) · [Try the sample](#try-the-sample)
 
-<sub><a href="https://youtu.be/TtpiX27nm_E?t=46">0:46 crash</a> · <a href="https://youtu.be/TtpiX27nm_E?t=77">1:17 SonarQube replay</a> · <a href="https://youtu.be/TtpiX27nm_E?t=90">1:30 six-hour shift</a> · <a href="https://youtu.be/TtpiX27nm_E?t=122">2:02 Undo</a> · <a href="https://github.com/Advaita-G/vesper/releases/download/night-shift-2026/Vesper-Night-Shift.mp4">Download MP4 · 75 MB</a></sub>
+<sub><a href="https://youtu.be/pOPQUJzVTew?t=24">0:24 crash</a> · <a href="https://youtu.be/pOPQUJzVTew?t=36">0:36 SonarQube replay</a> · <a href="https://youtu.be/pOPQUJzVTew?t=47">0:47 six-hour shift</a> · <a href="https://youtu.be/pOPQUJzVTew?t=65">1:05 Undo</a> · <a href="https://github.com/Advaita-G/vesper/releases/download/night-shift-2026/Vesper-Night-Shift.mp4">Download MP4 · 62 MB</a></sub>
 
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Advaita-G_vesper&metric=alert_status)](https://sonarcloud.io/project/overview?id=Advaita-G_vesper)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0a1230)](LICENSE)
 [![Node 22.18 or newer](https://img.shields.io/badge/node-22.18%2B-0a1230)](package.json)
 
-<a href="https://youtu.be/TtpiX27nm_E"><img src="docs/images/night.webp" width="100%" alt="Vesper at work. Jobs float on a dark sea. One that does not fit sinks, with the reason under its name. Semgrep and Ramp stay afloat."></a>
+<a href="https://youtu.be/pOPQUJzVTew"><img src="docs/images/night.webp" width="100%" alt="Vesper at work. Jobs float on a dark sea. One that does not fit sinks, with the reason under its name. Semgrep and Ramp stay afloat."></a>
 
 <sub>Earlier trial with real job boards and a fictional applicant. You decide what leaves your computer.</sub>
 
@@ -84,4 +84,4 @@ Open the printed address and select **Look around a sample morning**. The [demo 
 
 Claude Code helped with planning, the site, integration, tests and the demo. Codex reviewed fixes, repaired coverage reporting and application handling, reproduced the Exa result, and helped prepare the evidence and video. [Build log and session IDs](docs/BUILD_LOG.md) · [Limits](docs/STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Spec](docs/SPEC.md)
 
-[Earlier demo on YouTube](https://youtu.be/coWrS2A8PJo) · Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · [MIT license](LICENSE)
+[Longer demo, 2m 33s](https://youtu.be/TtpiX27nm_E) · Built for [Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · [MIT license](LICENSE)

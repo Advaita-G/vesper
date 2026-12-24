@@ -39,4 +39,4 @@ A failed form read or fill now leaves an employer link for manual review. A stal
 
 - Claude Code helped plan the project, design the site, complete the web server, integrate modules, test and produce the first demonstration. The crew uses Claude for reasoning.
 - Codex reviewed the design and code, supplied independent patch reviews, repaired the coverage and form handling in an isolated copy, and verified the replay, tests, documentation and revised video.
-- The narrated demo uses a synthetic Kokoro voice. The terminal excerpts are drawn from the recorded sessions. The crash test, real shift, sample profile, earlier trial and later replay have separate labels.
+- The narrated demo uses an ElevenLabs voice. The longer first version uses Kokoro. The terminal excerpts are drawn from the recorded sessions. The crash test, real shift, sample profile, earlier trial and later replay have separate labels.
