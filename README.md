@@ -11,7 +11,7 @@
 
 Wake up to a shortlist and drafts you can check.<br>For some jobs, you can include a tested fix for the company’s own code.
 
-[Watch the demo · 82 seconds](https://youtu.be/pOPQUJzVTew) · [Read the morning report](docs/MORNING.md) · [Inspect the run](runs/night-1/timeline.md) · [Try the sample](#try-the-sample)
+[Try Vesper online](https://advaita-g.github.io/vesper/) · [Watch the demo · 82 seconds](https://youtu.be/pOPQUJzVTew) · [Read the morning report](docs/MORNING.md) · [Inspect the run](runs/night-1/timeline.md) · [Run locally](#try-the-sample)
 
 <sub><a href="https://youtu.be/pOPQUJzVTew?t=24">0:24 crash</a> · <a href="https://youtu.be/pOPQUJzVTew?t=36">0:36 SonarQube replay</a> · <a href="https://youtu.be/pOPQUJzVTew?t=47">0:47 six-hour shift</a> · <a href="https://youtu.be/pOPQUJzVTew?t=65">1:05 Undo</a> · <a href="https://github.com/Advaita-G/vesper/releases/download/night-shift-2026/Vesper-Night-Shift.mp4">Download MP4 · 62 MB</a></sub>
 
@@ -72,6 +72,8 @@ When we connected the scanner and replayed the patch, [SonarQube rejected it](ht
 Select a claim in the letter to see which confirmed fact supports it. Missing answers and human checks stay with you. A draft can still be wrong. Read the job and the form before approving. On a live run **Apply can send a real application** after ten seconds. Undo cancels it during that window.
 
 ## Try the sample
+
+[Open Vesper in your browser](https://advaita-g.github.io/vesper/). Choose **Exa → Read the letter → See the code** to inspect the fix. The online sample uses a fictional applicant and can’t upload a résumé or send an application.
 
 Use Node.js 22.18 or newer. These commands start a local preview with an empty profile.
 
